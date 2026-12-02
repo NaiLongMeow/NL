@@ -17,13 +17,13 @@ NL (NaiLongMeow) is an open-source, distributed agent harness built for companio
 >
 > — Alfred, Lord Tennyson, "Ulysses"
 
-These decisions are settled, though most are not implemented yet. [docs/architecture.md](docs/architecture.md) (in Chinese) gives the full reasoning.
+These decisions are settled, though most are not implemented yet. [docs/architecture.md](docs/architecture.md) gives the full design.
 
-- **One character, many bodies.** Desktop, mobile, and microcontroller speak the same protocol and declare what they can do, so any part can be replaced or rewritten on its own.
-- **Light where it must be, heavy where it can be.** Small is beautiful: an ESP32 only senses, acts, and handles audio, while LLM inference, speech recognition and synthesis, long-term memory, and sub-agents run on stronger nodes. Desktop and cloud run the same `nl-node` and divide the work by declared capability, not by device type.
-- **Direct first, relay last.** Two nodes try the local network, then a public address, port mapping, and hole punching, and fall back to the gateway's relay only when every direct route has failed. Microcontrollers try just the local network and the relay.
-- **Private by default.** Traffic between nodes is end-to-end encrypted, so even a relaying gateway cannot read the conversation. API keys stay in the gateway and never reach a device.
-- **Characters as asset packs.** Character models ship as separate, verified asset packs. Live2D, whose runtime is proprietary, never enters this repository.
+- **One character, every node runs the harness.** Desktop, server, phone, and ESP32 all run the same harness core over one shared protocol, declaring their capabilities so any end can be replaced or rewritten independently. A device that lacks an ability borrows it from another node as a remote tool call or a dispatched task.
+- **Distributed execution, central memory.** Sessions run on nodes (device sessions keep append-only JSONL locally; shared sessions keep their JSONL at the gateway and run on whichever device you are using). Durable memory and read-only conversation compacts live in one shared file system per account behind the gateway, so conversations carry over across devices without synchronizing divergent transcripts.
+- **Trusted gateway, sealed accounts.** Every node signs in to a gateway that holds API keys in its encrypted vault, proxies model calls, hosts the shared file system, delivers notices, and relays traffic. Accounts are strictly sealed from one another, connections are encrypted in transit, and the entire stack—gateway included—can be self-hosted.
+- **Gateway first, direct routes last.** Nodes reach each other through the gateway by default; direct peer-to-peer routes are an optional optimization added later.
+- **Avatars as packs, out-of-process tools.** Tools beyond the core run as external MCP servers, never code loaded into the node. Avatars ship as verified packs (images, Live2D models, or sandboxed code pages); Live2D's proprietary runtime never enters this repository and is installed separately by the user.
 
 ## Repository layout
 
@@ -35,13 +35,13 @@ These decisions are settled, though most are not implemented yet. [docs/architec
 |---|---|---|
 | `proto/` | Protocol definitions shared by every part | Protobuf (checked with buf) |
 | `crates/nl-proto` | Rust types for the protocol, `no_std` capable | Rust + prost |
-| `crates/nl-transport` | Connection setup: tries direct routes in order, relay last | Rust |
+| `crates/nl-transport` | Authenticated transport: gateway first, optional direct routes later | Rust |
 | `crates/nl-assets` | File rules and checks of avatar packs and the Live2D runtime | Rust |
-| `crates/nl-node` | Harness node (shared by the desktop daemon and the cloud) | Rust + axum |
-| `crates/nl-gateway` | Cloud gateway | Rust + axum |
+| `crates/nl-node` | Harness runtime (shared by the desktop app, cloud node, and other ends) | Rust + axum |
+| `crates/nl-gateway` | Trusted gateway: sign-in, key vault, model proxy, shared FS, notices, relay | Rust + axum |
 | `apps/desktop` | Desktop app: main window and desktop pet window | Tauri 2 (React + TypeScript, Rust) |
 | `apps/client` | Mobile app (Android, iOS) | Flutter |
-| `web/stage` | Avatar renderer: light (images) and Live2D, shared by desktop and mobile | TypeScript + Vite |
+| `web/stage` | Avatar renderer: light (images and sandboxed code) and Live2D, shared by desktop and mobile | TypeScript + Vite |
 | `skills/nl-avatar` | Agent skill that turns art into an avatar pack, with the pack format and its checker ([avatars](docs/avatars.md)) | TypeScript (Node) |
 | `web/ui` | React components shared by the desktop windows and the gateway's sites | React + TypeScript |
 | `web/gateway` | The gateway's user site and admin site, embedded in the gateway | React + TypeScript + Vite |

@@ -1,149 +1,183 @@
-# NL 架构
+# NL Architecture
 
-> 状态：各端已有项目骨架，功能尚未实现。本文描述已经定下的方向，具体接口会随实现补充。
+> Status: every end has a project skeleton, CI, and a release pipeline, and the desktop UI shells are under active development; the backend harness and gateway are not implemented yet. This document describes the settled architecture that every stage builds toward.
 
-NL 是一个开源的分布式 agent harness。它可编程，但核心优化方向是陪伴与娱乐：同一个角色可以同时出现在桌面、手机和物联网设备上，并在这些设备之间共享记忆、存储和算力。
+NL (NaiLongMeow) is an open-source, distributed agent harness built for companionship and entertainment. One account is one user and one character living across all of the user's devices—a desktop app with a desktop pet, a phone, a cloud node, and small ESP32 gadgets—with one shared memory. Every node runs the same harness core, and a node that lacks a capability borrows it from another node.
 
-## 设计原则
+## Design principles
 
-- **协议优先**：各端只通过同一套协议和能力声明对接，任何一端都可以单独替换或重写。
-- **轻重分离**：单片机只做传感、执行和音频收发；LLM 推理、语音识别与合成、长期存储、子代理等重活交给算力更强的节点。
-- **节点对等**：桌面、云端都运行同一个 `nl-node`，按声明的能力分工，而不是按设备类型写死角色。
-- **隐私默认开启**：节点之间端到端加密，走中继时网关也看不到对话内容；API key 只保存在网关，永远不下发到设备。
-- **对 agent 友好的工具链**：本项目主要由 agent 编写，选型优先看工具链能否在命令行里稳定地搭建、构建和测试，而不是人工维护成本。
+- **Contracts first (P1, P4).** Ends meet only through contracts specified in the repository: the gateway API and the Protobuf definitions under `proto/`. Any end can be replaced or rewritten independently, including in another language. Contracts evolve additively.
+- **Every node runs the harness (P2, P3, P6).** Desktop, server, phone, and ESP32 all run the same harness core through the same interface. Nodes differ in hardware and declared capabilities, not in kind; code routes work by capability rather than device type.
+- **Distributed execution, central memory (S1–S5).** Sessions and tools execute on nodes. One shared file system per account behind the gateway holds durable memory and conversation compacts. Continuity across devices comes from shared memory and compacts, never from synchronizing divergent transcripts.
+- **The gateway is trusted and required (S6, S7, T1–T3).** Every node signs in to a gateway. The gateway handles authentication, holds API keys in its vault, proxies model and speech requests, stores each account's shared file system, delivers notices, and relays traffic between nodes. Accounts are strictly sealed from one another, all connections are encrypted in transit, secrets are encrypted at rest, and anyone can self-host the gateway.
+- **Gateway first, direct routes last (S8).** Nodes reach one another through the gateway by default. Direct peer-to-peer routes are an optional optimization added later, never a prerequisite for nodes to work together.
+- **Out-of-process extensions and sandboxed content (T8, M6).** Tools beyond the fixed core are MCP servers running as separate processes or remote services—never third-party code loaded into the node process. Imported avatar code renditions run only inside a strict browser sandbox.
+- **Agent-operable toolchains and testable logic (E1–E5).** Business logic sits in I/O-free Rust crates with deterministic fakes for models, speech, clocks, the gateway, and remote nodes so every end can be built and tested headlessly from the command line.
 
-## 整体结构
+## System overview
 
 ```
-                    ┌──────────────────────────────┐
-                    │ 云端总网关                    │
-                    │ 登录 · API key · 推送 · 中继  │
-                    └──────────────┬───────────────┘
-                                   │ 优先直连，失败才中继
-        ┌──────────────┬───────────┴────┬────────────────┐
-        │              │                │                │
-  云端 nl-node     桌面端            移动端           物联网端
-  （重量节点）  （Tauri 应用：      （Flutter，      （ESP32，
-                 主窗口 + 桌宠      间歇在线）       轻量节点）
-                 + 内嵌 nl-node）
+                 ┌────────────────────────────────────────────────┐
+                 │                    Gateway                     │
+                 │  Sign-in · Vault & model proxy · Shared FS     │
+                 │  Notices · Capability registry · Relay         │
+                 └───────────────────────┬────────────────────────┘
+                                         │ Authenticated TLS (gateway first;
+                                         │ direct routes optional later)
+       ┌───────────────────┬─────────────┴───────┬──────────────────┐
+       │                   │                     │                  │
+ Cloud node            Desktop app            Phone app          ESP32-S3
+ (`nl-node`,          (Tauri 2: main         (Flutter +         (Rust +
+  headless)            window + pet +         embedded           ESP-IDF +
+                       embedded harness)      harness)           embedded harness)
 ```
 
-## 各端技术栈
+With a gateway account, any single node—a desktop app, a phone, or an ESP32 on its own—is a complete companion. Additional nodes add senses, tools, and compute to the same character.
 
-### 共享核心（Rust）
+## Sessions, memory, forks, and compacts
 
-| 模块 | 职责 |
-|---|---|
-| `nl-proto` | Protobuf 定义的消息格式，支持 `no_std`，单片机也能使用 |
-| `nl-transport` | 连接建立与传输抽象（见下文“连接建立”） |
-| `nl-assets` | 形象包与 Live2D 运行库包的文件规则与校验，各端共用同一份实现 |
-| `nl-node` | harness 节点本体：agent 循环、工具调用、记忆、子代理调度、远程存储服务 |
+### Where state lives
 
-所有客户端都直接链接这些 crate，同一份逻辑、同一份测试。
-
-### 物联网端
-
-- 硬件：ESP32-S3（带 PSRAM，可做语音）。
-- 固件：Rust + `esp-idf-svc`；语音唤醒与音频处理通过 FFI 调用 ESP-SR / ESP-ADF。
-- 职责：传感、执行、音频采集与播放。不运行 LLM，语音识别与合成、存储、子代理都交给远端节点。
-- 连接：只尝试两种方式——局域网直连附近的节点，或通过 WebSocket / MQTT 连接网关中继。不做 NAT 打洞。
-
-### 桌面端
-
-桌面端是一个 Tauri 2 应用，前端用 TypeScript，后端是 Rust：
-
-| 组成 | 职责 |
-|---|---|
-| 主窗口 | 聊天、设置、记忆管理，也会显示角色 |
-| 桌宠窗口 | 透明、无边框、置顶、不占任务栏，只显示角色，可拖动 |
-| 内嵌 `nl-node`（待实现） | 在 Tauri 后端进程里运行本机的 harness 节点；托盘、开机自启使用 Tauri 官方插件 |
-
-关掉主窗口后桌宠仍留在桌面上，两个窗口都关闭后应用退出。
-
-选择 Tauri 而不是 Flutter 桌面版的原因：
-
-- 主窗口也要显示角色。Flutter 桌面版在 Windows / Linux 上嵌入的 WebView 会浮在 Flutter 控件之上，而 Tauri 的界面本身就是 Web，主窗口和桌宠直接共用 `web/stage` 渲染页。
-- Rust 核心与界面在同一个进程里，不需要跨语言桥接。
-- 多窗口、透明窗口、点击穿透、托盘、开机自启、全局快捷键、自动更新都有官方支持；Flutter 桌面版的多窗口 API 仍是实验性的，其余能力多依赖社区插件。
-
-代价是桌面（Web）与移动端（Flutter）各有一套界面，视觉一致靠同一份设计规范和共用的角色渲染页保证。另外，macOS 上的透明窗口需要开启私有 API，因此桌面版无法上架 Mac App Store；Linux 上的 WebKitGTK 渲染能力也较弱。
-
-桌宠需要逐像素点击穿透：鼠标落在角色上时响应，落在透明区域时穿透到下面的程序。Linux Wayland 拿不到全局光标位置，需要改用 input region 单独适配。
-
-### 移动端
-
-- Flutter，Rust 核心通过 `flutter_rust_bridge` v2 接入。
-- 推送、BLE（给 ESP32 配网）、来电式界面、前台服务优先使用成熟插件，不够时直接写 Kotlin / Swift 平台代码。
-- 移动端是“间歇在线”的轻节点：运行 Rust 核心（协议、传输、加密、本地缓存），不运行完整的 agent 循环。iOS 不允许后台常驻连接，所以角色主动发消息要由网关通过 APNs / FCM 推送唤醒。
-
-### 云端 harness 节点
-
-与桌面端是同一个 `nl-node` 二进制（tokio + axum），通过编译特性启用更多能力：
-
-- agent 循环与 LLM provider 抽象；
-- MCP 工具接入，扩展脚本走 MCP 或 WASM 沙箱；
-- 长期记忆（SQLite + 向量索引）；
-- 子代理调度；
-- 为单片机等存储有限的设备提供远程文件服务。
-
-### 云端总网关
-
-- Rust（axum）+ PostgreSQL + Redis（在线状态）。
-- 登录：OIDC；设备通过配对码换取短期 token。
-- API key：信封加密保存，由网关代为调用模型，或签发权限受限的短期凭证。
-- 推送：向移动端发送 APNs / FCM 推送。
-- 互联与中继：协助节点建立直连，全部失败时负责中继。
-
-## 连接建立
-
-两个节点之间按以下顺序尝试，前一种失败才尝试下一种：
-
-1. 局域网直连（mDNS 发现）；
-2. 公网 IPv6 或公网 IP 直连；
-3. UPnP / NAT-PMP 端口映射；
-4. STUN UDP 打洞；
-5. 网关中继。
-
-Rust 节点之间候选方案是 iroh（基于 QUIC，内置直连、打洞和可自建的中继），备选是 WebRTC（str0m / webrtc-rs）加 coturn，最终选择待评估。无论走哪条路径，会话层都做端到端加密（例如 Noise 协议）。
-
-## 角色形象与素材包
-
-角色形象由 `web/stage` 渲染页负责：桌面端的桌宠窗口直接引用它，移动端以后通过 `webview_flutter` 嵌入，各端共用同一个渲染页和同一套包格式。内置的默认形象是一个小球，由各端自己绘制。
-
-桌宠有两种模式，由用户选择（用户决定，2026-11-19）：**轻量**模式显示小球，或形象包里由图片组成的轻量版本；**Live2D** 模式显示形象包里的 Live2D 模型，更生动也更耗资源。选中的形象无法显示时，退回该形象的轻量版本，再退回小球。
-
-**形象包**是一个带 `avatar.json` 清单的文件夹，格式随 agent skill `nl-avatar` 发布（[skills/nl-avatar/references/format.md](../skills/nl-avatar/references/format.md)），用户通常让 Claude Code、Codex 等 AI 助手按这个 skill 把自己的素材做成形象包、检查并安装（[docs/avatars.zh-CN.md](avatars.zh-CN.md)）。规则只有一份实现：
-
-| 规则 | 实现 | 使用者 |
+| State | Where it lives | How it moves |
 |---|---|---|
-| 文件规则：允许的扩展名、文件数与大小上限 | `skills/nl-avatar/scripts/lib/rules.json` | skill 的检查器，以及 `nl-assets`（应用的安全边界） |
-| 清单规则：字段、表现提示的映射、引用的文件与模型名称 | `skills/nl-avatar/scripts/lib/format.ts` | skill 的检查器、主窗口的形象列表、`web/stage` |
+| Harness loop, tools, local devices | On each node (a node may run several sessions at once) | Does not move |
+| Session JSONL (append-only) | Device session: on its node. Shared session: at the gateway | Device session JSONL is never synchronized; a shared session's JSONL is read and appended to by whichever device runs the current turn |
+| Memory | Plain files in the account's shared file system behind the gateway | Urgent memory is pushed at once as a notice; normal memory is organized at a pause and digested to other sessions |
+| Compacts | A read-only folder in the shared file system | Uploaded when a session closes or archives; produced by the gateway if a node vanishes |
+| Last request of each session | At the gateway | Recorded automatically as requests pass through the model proxy |
+| Node capabilities | Declared on each node, indexed at the gateway | Invoked remotely as a tool call or dispatched as a task |
 
-- 形象包只能包含数据文件，渲染页从不运行包里的任何东西；桌面端的 `nlavatar` 协议只提供形象文件夹里符合文件规则的文件，不跟随链接离开包目录。
-- `avatar.json` 记录作者、许可和来源，界面中原样展示。
-- 以后的角色包（第 6 阶段：人设、语音）可以带一个形象。素材包按内容哈希存放在 `nl-node` 或网关的存储中、各端按需拉取，也属于以后的阶段。
+### Short-lived sessions, shared vs. device sessions, and checkpoints
 
-**Live2D 不进仓库，NL 也不分发它的运行库。** Cubism Core 是 Live2D 的专有软件，Cubism Web Framework 用 Live2D 自己的许可，两者都只在运行时从运行库包加载，形象包里也不能有。正式版只接受摘要被该版本写死的运行库，目前一个都没有：能加载任意模型的应用属于 Live2D 的“扩展性应用”，发布前需要 Live2D 批准，原则上不批准完全免费的应用，这件事由用户决定怎么处理。开发版可以用环境变量 `NL_DEV_LIVE2D_RUNTIME` 指定运行库、用 `NL_DEV_AVATARS` 加入本地的测试形象。
+- **Short-lived sessions (S5).** Sessions lean toward a single use and archive themselves by compacting after an idle period, so users do not manage long lists of topics.
+- **Device sessions and shared sessions (S2).** A **device session** belongs to one device, runs there, keeps its JSONL locally, and uses that device's local tools. A **shared session** belongs to the account: every device can list and open it, its JSONL lives at the gateway, and each turn runs on whichever device the user is currently using (with a notice telling the harness which device is active so it picks the right remote tools).
+- **Append-only checkpoints, rewinding, and branches (S2, M2, M3).** Every JSONL line carries an `id`, a `parentId`, and a flag marking whether it belongs to the prompt history. Every step of the loop is a checkpoint. Rewinding or editing a message appends a new head/message line without deleting prior lines; the prompt is built from the path to the current head, preserving provider prefix-cache hits for recent checkpoints. A **branch** copies a session's path into a new independent session.
 
-## 测试策略
+### Prompt layout, tools, and forks
 
-项目规定没有测试的代码不能合入，各端的测试方式如下：
+- **Stable English prefix (M1, M2).** System prompts, tool descriptions, notices, and fork instructions are written in English; the system prompt states the character's reply language. Within a session, the prompt only grows at the end (system prompt → fixed tool definitions → session-start memory snapshot → conversation → appended notices) so provider prefix caching stays effective.
+- **Message, question, and finish tools (M5).** The character speaks to the user only through the `message` tool (streamed into bubbles, speech, or notifications) and asks structured questions with the `question` tool. Text written outside tool calls is working text visible only in the full view. A turn ends only through `finish`, which must state deliberate silence explicitly.
+- **Fixed core tool surface (M6, M7).** Every session exposes the same small core toolset (`message`, `question`, `finish`, base file tools, web search/fetch, `tool_search`, `use_tool`). Additional local, remote, and MCP tools belong to toolsets discovered via `tool_search` and invoked via `use_tool`, keeping the prompt prefix constant regardless of how many toolsets exist. Every tool output is saved to a session file and truncated above an output threshold below the compaction threshold so one large result never fills the context.
+- **Forks (M4).** Background work that needs the full conversation runs as a **fork**: the parent session's exact prompt plus one appended instruction, hitting the provider's prefix cache without blocking the main turn. Three operations run as forks: the memory judgment, the organizing fork (at most one at a time), and compaction.
 
-| 端 | 方式 |
+### Memory flows and compaction
+
+- **Urgent memory (S4).** When something cannot wait, the harness writes it to the shared file system immediately. The gateway pushes it to every running node, and each harness appends it as a notice (not a user notification) at the next step of its running sessions.
+- **Normal memory (S4).** When a stretch of conversation pauses, a judgment fork decides whether anything warrants remembering (recorded in JSONL as bookkeeping only, never entering prompt history). If so, an organizing fork updates memory files and returns its core content to the main session as a notice; other running sessions receive a digest on their next turn. Every memory records its provenance (user, inferred, or tool; T10).
+- **Compaction and carrying on (S5).** A session compacts when it reaches the compaction threshold and when it closes or idles out. The closing compact is uploaded to the read-only compacts folder in the shared file system. If a node disconnects without closing, the gateway uses the last request it captured for that session to run the compact itself. Another node can carry on a conversation by starting a new session from an uploaded compact plus shared memory, or search past compacts as an archive.
+
+### Remote capabilities and task dispatch
+
+A node that lacks a local capability calls another online node of the same account in one of two sizes (S8):
+
+- **Remote tool call:** short, synchronous from the caller's point of view, governed by the target node's own permission policy (T7).
+- **Dispatched task:** work handed to another session (on the same node or a remote node) that accepts tasks, or to a newly started session. Unlike a sub-agent bound to its parent's lifetime, a dispatched task belongs to the session running it and continues even if the dispatching session closes.
+
+## Security and trust model
+
+- **Trusted gateway, honest disclosure (T1).** The gateway authenticates users, stores API keys in its vault, proxies model requests, and hosts each account's shared file system and last session requests. Whoever operates a gateway can read data stored on it. Protection comes from sealed accounts (S6), TLS in transit (T2), encryption at rest for vault secrets (T3), and self-hosting (E6).
+- **Authenticated nodes and sockets (T2, T5).** Each node enrolls into an account with a revocable credential, and new enrollments are surfaced on the user's other nodes. Listening sockets bind to loopback by default and require authentication (except a minimal liveness health probe and rate-limited sign-in endpoints).
+- **Vault-only API keys (T3).** Provider API keys are stored encrypted at rest inside the gateway's vault, can be used by the model proxy, and can never be read back through any interface. Keys never reach nodes, logs, or crash reports.
+- **Untrusted inputs and policy gates (T6, T7, T9).** Network frames, packs, files, tool outputs, and model output are validated with size limits. Tool and web outputs are marked as untrusted data so they cannot override system instructions. Actions touching the physical world, spending money, contacting others, or deleting data pass policy checks outside the model. Default logs omit conversation text, memory content, audio, and secrets.
+
+## Components and tech stack
+
+### Shared core (Rust)
+
+| Crate | Responsibility |
 |---|---|
-| 共享核心与节点 | `cargo test`，协议编解码、素材包校验等逻辑全覆盖 |
-| 物联网端 | 业务逻辑在主机上做单元测试，固件在 QEMU / Wokwi 模拟器中运行；需要真机验证的部分在 PR 中写明 |
-| 移动端（Flutter） | widget test 与 golden test（截图对比），可在 Linux 上无头运行 |
-| 桌面端（Tauri） | 前端逻辑用 vitest，Rust 后端用 `cargo test`；CI 在三个系统上构建安装包；窗口透明、拖动、穿透需在各平台手动验证并记录 |
-| 连接建立 | 在模拟 NAT 环境中做集成测试，覆盖每一级回退 |
-| iOS | 在 macOS CI runner 的模拟器上运行 |
+| `nl-proto` | Protobuf message types (`no_std` capable so ESP32 firmware shares them) |
+| `nl-transport` | Authenticated node/gateway transport and optional direct-route helpers |
+| `nl-assets` | Avatar pack and Live2D runtime file rules and validation (shared security boundary) |
+| `nl-node` | Harness runtime: turn loop, session JSONL, tools/MCP client, memory access, forks, compaction, remote capability hosting |
 
-## 仓库结构
+Every client links the same core crates so protocol handling, validation, and harness logic stay identical across platforms.
 
-各目录的内容与开发命令见 [README](../README.zh-CN.md#仓库结构)。
+### Gateway (`nl-gateway`)
 
-## 待定事项
+- Single Rust binary (`axum`) backed by **PostgreSQL** and **Redis** (its only required external services, E4).
+- Responsibilities: user accounts and node enrollment, the encrypted key vault and model/speech proxy (with usage limits), the account's shared file system (memory and read-only compacts), notice fan-out, capability registry, node traffic relaying, and mobile push (APNs / FCM).
+- Exposes a user site (sign-in, account, devices, usage) and an admin site (keys, accounts, limits) on separate ports, sharing design tokens and components with the desktop UI.
 
-- 节点间传输选 iroh 还是 WebRTC。
-- 用最小 demo 验证 Flutter 的 iOS 构建链路在 agent 环境下是否顺畅。
-- 发布 Live2D 模式前，与 Live2D 谈妥扩展性应用的授权，以及用户如何取得运行库。
+### Desktop app (`apps/desktop`)
+
+A Tauri 2 application with a React + TypeScript frontend and a Rust backend embedding the harness:
+
+| Part | Responsibility |
+|---|---|
+| Main window | Sessions (shared and device), memory, character/avatars, tools, devices, usage, settings |
+| Desktop pet window | Transparent, frameless, always-on-top window showing the character with cues, right-click menu, dragging, and click-through |
+| Embedded harness | Runs the local node in the Tauri backend process; tray and autostart use official Tauri plugins |
+
+Closing the main window hides it while the pet is visible; quitting exits both. Tauri was chosen over Flutter desktop because both windows share the web-based `web/stage` renderer without webview z-order limitations, the Rust core lives in the same process without FFI overhead, and multi-window transparency, tray, autostart, and updater support are first-party.
+
+### Mobile app (`apps/client`)
+
+- Flutter (Android and iOS), embedding the Rust harness core via `flutter_rust_bridge` v2.
+- Runs the same harness core as other nodes (P2, P6); when OS background limits suspend the app, the phone offloads long-running tasks to remote nodes (S8) and receives proactive messages via gateway push notifications (APNs / FCM).
+- Shares the design tokens from `design/tokens.json` and embeds `web/stage` for avatar rendering.
+
+### Cloud / headless node (`nl-node`)
+
+- The same `nl-node` binary running headless on a server or container (`docker/`), offering always-on compute, MCP toolsets, and remote task execution for phones and microcontrollers.
+- Extensions connect as external MCP servers (separate processes or remote services, T8)—never in-process plugins or WASM modules.
+
+### IoT node (`firmware/esp32`)
+
+- Target hardware: ESP32-S3 (with PSRAM for audio).
+- Firmware: Rust + `esp-idf-svc`, calling ESP-SR / ESP-ADF for wake-word detection and audio I/O.
+- Runs the same `no_std`/bounded-memory harness core (P2, P6): handles local wake word, sensors, actuators, and audio streaming while calling the gateway for model inference and speech services and borrowing heavier tools or tasks from remote nodes (S8).
+- Connects to the gateway over authenticated TLS (with local-network direct routes as an optional later optimization). Firmware accepts only signed images with rollback support (T8) and maintains backward-compatible sign-in and update paths (P5).
+
+## Connectivity
+
+Nodes communicate through the gateway first (S8). Every node maintains an authenticated, encrypted connection to the gateway, which handles capability discovery, notices, remote tool calls, and relaying across NATs without extra setup.
+
+Direct node-to-node routes (such as LAN discovery or QUIC/WebRTC hole punching via candidates like `iroh` or `str0m`/`webrtc-rs`) are an optional optimization added in a later stage to reduce latency for local audio or large transfers. When direct routes are unavailable or disabled, traffic falls back transparently to the gateway.
+
+## Avatars and asset packs
+
+Character rendering is handled by `web/stage`, shared by the desktop pet window, desktop main window, and (later) the mobile app via WebView. The built-in default avatar is a ball drawn by each client; NL ships no third-party character art or voices.
+
+The desktop pet offers two user-selectable modes:
+
+- **Light mode:** shows the built-in ball or a user-installed avatar pack's **code** rendition (a sandboxed HTML/JS/CSS/WASM page that listens to semantic cues; preferred when present) or **image** rendition.
+- **Live2D mode:** shows an avatar pack's Live2D model. If the selected avatar cannot be displayed in Live2D mode, the pet falls back to its light rendition and then to the built-in ball.
+
+An **avatar pack** is a folder containing an `avatar.json` manifest and the assets it references, following the format published with the `nl-avatar` agent skill ([skills/nl-avatar/references/format.md](../skills/nl-avatar/references/format.md); user guide in [docs/avatars.md](avatars.md)). Each rule has a single source of truth:
+
+| Rule | Implementation | Consumers |
+|---|---|---|
+| File rules: allowed extensions, file count, and size limits | `skills/nl-avatar/scripts/lib/rules.json` | Skill checker and `nl-assets` (the app's security boundary) |
+| Manifest rules: schema, cue mappings, referenced files, Live2D names | `skills/nl-avatar/scripts/lib/format.ts` | Skill checker, desktop avatar list, `web/stage` |
+
+- **Data and sandbox boundaries (T8).** Image and Live2D renditions are pure data; the desktop `nlavatar` URI scheme serves only files that pass `nl-assets` rules and never follows links outside the pack folder. A **code** rendition runs inside a four-part sandbox: an iframe with `sandbox="allow-scripts"` (opaque origin), a per-file `pack_policy` CSP restricting loads to the pack itself, window-level `frame-src`/`script-src` CSP, and an init script removing WebRTC constructors in opaque-origin frames. One known platform gap remains documented in [docs/avatars.md](avatars.md): on WebView2, a blocked frame navigation still resolves DNS and opens a TCP connection before being aborted, so users should install code avatars only from trusted sources.
+- **Attribution.** `avatar.json` records author, license, and source, displayed as-is in the UI.
+- **Live2D runtime is never in the repository and never shipped by NL.** Cubism Core and Cubism Web Framework remain outside the repository. Users install the runtime themselves into the `live2d-runtime` folder beside their avatars folder (or via the `nl-avatar` skill), and every build loads it when present. Development builds may also point `NL_DEV_LIVE2D_RUNTIME` and `NL_DEV_AVATARS` at local folders.
+- **Character packs (later stage).** Full character packs combine persona, voice settings, and an avatar, validated by `nl-assets` and synced across an account's nodes through the gateway.
+
+## Testing strategy
+
+Untested code does not land. Every part has automated checks that run without hardware or paid API keys (E1, E2):
+
+| Part | Strategy |
+|---|---|
+| Shared core, node, gateway | `cargo test --workspace` with deterministic fakes for models, clocks, gateway, and remote nodes; disposable PostgreSQL/Redis for gateway integration tests; JSONL session replay tests (E3) |
+| Firmware (`firmware/esp32`) | Host unit tests for core logic; CI release build for ESP32-S3; hardware-only behavior explicitly noted in PRs |
+| Mobile (`apps/client`) | Headless `flutter analyze`, widget tests, and golden tests; CI builds Android APK and compiles iOS |
+| Desktop (`apps/desktop`) & web (`web/`) | `pnpm -r run typecheck`, `test` (Vitest / Testing Library), `build`, and `cargo test`; CI builds installers on Linux, Windows, and macOS; window transparency, dragging, and click-through verified manually per OS |
+| Protocol (`proto/`) | `buf lint`, `buf format`, and `buf breaking` in CI |
+
+## Repository layout
+
+See [README.md](../README.md#repository-layout) for the directory map and development commands.
+
+## Open spikes
+
+Decisions deferred to dedicated time-boxed spikes before the stages that need them:
+
+- **Trust design:** sign-in, node enrollment, revocable credentials, vault encryption, and account sealing (before Stage 2).
+- **Provider cache:** DeepSeek prefix-cache behavior through the gateway proxy, for forks, and across shared-session device switches (before Stage 3).
+- **Mobile toolchain:** agent-driven Flutter + Rust builds for Android and iOS (before Stage 7).
+- **Direct transport:** `iroh` vs. WebRTC (`str0m` / `webrtc-rs`) for optional direct node-to-node routes (before Stage 8).
+- **Voice latency** and **ESP32 target board selection** (at the start of the voice and device tracks).

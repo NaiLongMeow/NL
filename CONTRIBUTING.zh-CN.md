@@ -73,7 +73,7 @@ Issue、PR 描述和代码审查中的讨论可以用英文或中文。英文能
 
 ## 素材与第三方内容
 
-只提交你有权以 Apache-2.0 授权的内容，并注明来源。许可受限的角色模型和运行库（尤其是 Live2D）一律不进仓库，而是作为独立素材包分发，详见 [docs/architecture.md](docs/architecture.md)。
+只提交你有权以 Apache-2.0 授权的内容，并注明来源。许可受限的角色模型和运行库（尤其是 Live2D）一律不进仓库，而是作为独立素材包分发，详见 [docs/architecture.md](docs/architecture.md)（英文）。
 
 ## 文档与翻译
 

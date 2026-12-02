@@ -73,7 +73,7 @@ You do not need to label which parts were AI-assisted. Coding agents working in 
 
 ## Assets and third-party content
 
-Contribute only content you have the right to license under Apache-2.0, and credit its sources. Character models and runtimes with restrictive licenses, Live2D in particular, never enter the repository; they are distributed as separate asset packs, as described in [docs/architecture.md](docs/architecture.md) (in Chinese).
+Contribute only content you have the right to license under Apache-2.0, and credit its sources. Character models and runtimes with restrictive licenses, Live2D in particular, never enter the repository; they are distributed as separate asset packs, as described in [docs/architecture.md](docs/architecture.md).
 
 ## Documentation and translations
 

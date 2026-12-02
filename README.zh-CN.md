@@ -16,13 +16,13 @@ NL（NaiLongMeow）是一个开源的分布式 agent harness，以陪伴与娱�
 >
 > ——《周易·系辞下》
 
-以下方向已经定下，大部分尚未实现，详细的考量见 [docs/architecture.md](docs/architecture.md)。
+以下方向已经定下，大部分尚未实现，详细设计见 [docs/architecture.md](docs/architecture.md)（英文）。
 
-- **一个角色，多处化身**：桌面、手机、单片机说同一套协议，各自声明能力；任何一端都可以单独替换或重写。
-- **轻重分离**：鹪鹩巢于深林，不过一枝。ESP32 只管传感、执行和音频收发；LLM 推理、语音识别与合成、长期记忆、子代理这些重活交给算力更强的节点。桌面与云端运行同一个 `nl-node`，按声明的能力分工，而不是按设备类型写死角色。
-- **先直连，后中继**：两个节点之间依次尝试局域网、公网直连、端口映射和打洞，全部走不通才经网关中继；单片机只尝试局域网和中继两种方式。
-- **隐私默认开启**：节点之间端到端加密，即使走中继，网关也看不到对话内容；API key 只保存在网关，永远不下发到设备。
-- **角色即素材包**：角色模型以独立、可校验的素材包分发；Live2D 的运行库属于专有软件，一律不进本仓库。
+- **每个节点都跑同一个 harness**：桌面、云端、手机与 ESP32 运行同一套 harness 核心与共用协议，按声明的能力协作，任何一端都可单独替换或重写；本端缺少的能力通过远程工具调用或任务分派向其他节点借用。
+- **执行分布，记忆集中**：会话在各节点执行（设备会话的只追加 JSONL 留在本地；共享会话的 JSONL 放在网关，由当前使用的设备运行）；持久记忆与只读对话压缩（compact）存放在网关后的账号共享文件系统中，跨设备续聊靠记忆与压缩衔接，不同步原始记录。
+- **受信任的网关与账号隔离**：所有节点均通过网关登录；网关负责认证、在密钥库中加密保存 API key 并代理模型调用、托管共享文件系统、推送提示消息及中继通信。账号之间严格隔离，传输全程加密，且包括网关在内的整套系统均可自托管。
+- **先经网关，直连在后**：节点之间默认经网关互通；点对点直连作为后续可选优化加入，而非前提条件。
+- **形象即素材包，扩展在进程外**：核心工具之外的扩展以独立 MCP 服务运行，绝不把第三方代码加载进节点进程；角色形象以可校验的形象包分发（图片、Live2D 模型或受沙箱隔离的代码页），Live2D 专有运行库永不进入本仓库，由用户自行安装。
 
 ## 仓库结构
 
@@ -34,13 +34,13 @@ NL（NaiLongMeow）是一个开源的分布式 agent harness，以陪伴与娱�
 |---|---|---|
 | `proto/` | 各端共用的协议定义 | Protobuf（buf 检查） |
 | `crates/nl-proto` | 协议的 Rust 类型，支持 `no_std` | Rust + prost |
-| `crates/nl-transport` | 连接建立：按顺序尝试直连，最后才走中继 | Rust |
+| `crates/nl-transport` | 认证传输层：默认经网关互通，后续支持可选直连 | Rust |
 | `crates/nl-assets` | 形象包与 Live2D 运行库的文件规则与校验 | Rust |
-| `crates/nl-node` | harness 节点（桌面守护进程与云端共用） | Rust + axum |
-| `crates/nl-gateway` | 云端总网关 | Rust + axum |
+| `crates/nl-node` | harness 运行时（桌面端、云端与其他节点共用） | Rust + axum |
+| `crates/nl-gateway` | 受信任网关：登录、密钥库、模型代理、共享文件系统、提示消息与中继 | Rust + axum |
 | `apps/desktop` | 桌面端：主窗口与桌宠窗口 | Tauri 2（React + TypeScript、Rust） |
 | `apps/client` | 移动端（Android、iOS） | Flutter |
-| `web/stage` | 形象渲染：轻量（图片）与 Live2D，桌面端与移动端共用 | TypeScript + Vite |
+| `web/stage` | 形象渲染：轻量（图片与沙箱代码）与 Live2D，桌面端与移动端共用 | TypeScript + Vite |
 | `skills/nl-avatar` | 把素材做成形象包的 agent skill，含形象包格式与检查器（[形象](docs/avatars.zh-CN.md)） | TypeScript（Node） |
 | `web/ui` | 桌面端窗口与网关两个站共用的 React 组件 | React + TypeScript |
 | `web/gateway` | 网关的用户站与管理站，嵌入网关程序 | React + TypeScript + Vite |
