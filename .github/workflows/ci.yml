@@ -336,11 +336,13 @@ jobs:
             docker rm -f "nl-$svc"
           done
 
-  # Single required check for the main branch ruleset: fails if any job above
-  # failed or was cancelled, passes when jobs were skipped because nothing
-  # changed. `changes` must be listed too: when it fails, every job gated on
-  # its outputs is skipped rather than failed, and only its own result shows
-  # that nothing was checked.
+  # Single required check for the main branch ruleset: allow only `success` and
+  # `skipped` from upstream jobs, failing on anything else (`failure`,
+  # `cancelled`, `abandoned`, or an empty result list). Using an allowlist
+  # ensures non-passing outcomes such as an abandoned runner cannot turn CI OK
+  # green. `changes` must be listed too: when it fails, every job gated on its
+  # outputs is skipped rather than failed, and only its own result shows that
+  # nothing was checked.
   ci-ok:
     name: CI OK
     if: always()
@@ -352,8 +354,13 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Job results: $RESULTS"
+          if [[ -z "$RESULTS" ]]; then
+            echo "Error: no upstream job results found." >&2
+            exit 1
+          fi
           for result in $RESULTS; do
-            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "Error: upstream job ended with '$result'." >&2
               exit 1
             fi
           done
