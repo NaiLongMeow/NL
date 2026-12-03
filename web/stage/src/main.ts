@@ -8,10 +8,30 @@
  *   /?pack=/@fs/C:/packs/mochi/&mode=light&state=working
  */
 
-import { checkManifest, STATES, type State } from "@nl/avatar-skill/format";
-import { mountLight, mountLive2D } from "./index";
+import { checkManifest, EXPRESSIONS, STATES, type Expression, type State } from "@nl/avatar-skill/format";
+import { DEVICE_STATES, mountDeviceFace, mountLight, mountLive2D, type DeviceState, type DeviceSurface } from "./index";
 
 async function show(container: HTMLElement, params: URLSearchParams) {
+  if (params.get("mode") === "device") {
+    const rawState = params.get("state") ?? "idle";
+    const state = (DEVICE_STATES as readonly string[]).includes(rawState) ? (rawState as DeviceState) : "idle";
+    const rawExp = params.get("expression");
+    const expression = rawExp && (EXPRESSIONS as readonly string[]).includes(rawExp) ? (rawExp as Expression) : null;
+    const rawSurface = params.get("surface");
+    const surface: DeviceSurface =
+      rawSurface === "screen" || rawSurface === "leds" || rawSurface === "both" ? rawSurface : "both";
+    const audio = Number(params.get("audio"));
+    mountDeviceFace(container, {
+      surface,
+      state,
+      expression,
+      accent: params.get("accent") ?? undefined,
+      audioLevel: Number.isFinite(audio) ? audio : undefined,
+      pairingCode: params.get("code") ?? undefined,
+      errorCode: params.get("error") ?? undefined,
+    });
+    return;
+  }
   const pack = params.get("pack");
   if (!pack) return;
   const base = pack.endsWith("/") ? pack : `${pack}/`;
