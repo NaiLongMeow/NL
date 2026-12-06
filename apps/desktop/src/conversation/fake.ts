@@ -12,10 +12,19 @@
  *   this laptop, the home server, and the phone (offline), and existing ones
  *   that accept tasks ("photos" on the study desktop, "hike" on this laptop);
  * - "hike", with working text, thinking, tool calls (local, remote, cut), a
- *   memory marker, and a completed bus booking;
+ *   memory marker, and a bus booking the character asked about first;
  * - "photos", which stopped to ask the user a question (4.13);
+ * - a session waiting on each other form of a question, most with an
+ *   answered question of another form earlier on, so that every form shows
+ *   both waiting and answered (waiting; answered): "checkin" (Scale with
+ *   faces; Several), "reminders" (Time; Time), "mia-gift" (Choice with
+ *   pictures; Either), "dinner" (Either), "cleanup" (Confirm; Choice),
+ *   "journal" (long Text; Scale of 0 to 10), and "trip" (Several; Text). The
+ *   hike's booking holds an answered Confirm;
  * - "presentation", a plain chat that does not accept tasks;
  * - an archive of earlier sessions to carry on from.
+ *
+ * Each question has the reply the character gives once it is answered.
  *
  * Each live session keeps an append-only record (record.ts), so that
  * rewinding, editing, versions, branches, and carrying on behave as the
@@ -26,7 +35,21 @@
  */
 
 import type { Locale } from "../i18n/messages";
-import { characterState, pendingQuestion, type Block, type Conversation, type DispatchedTask, type QuestionAnswer, type SessionKind, type SessionLink, type ToolCall } from "./model";
+import { formatTime } from "./format";
+import {
+  characterState,
+  localDateTime,
+  pendingQuestion,
+  timeZone,
+  withOffset,
+  type Block,
+  type Conversation,
+  type DispatchedTask,
+  type QuestionAnswer,
+  type SessionKind,
+  type SessionLink,
+  type ToolCall,
+} from "./model";
 import {
   appendBlock,
   checkpointBefore,
@@ -98,11 +121,109 @@ const text = {
     photosModified: "By the date the file was last changed",
     photosModifiedDetail: "Often the day it was copied, not the day it was taken",
     photosLeave: "Leave them where they are",
-    photosWaiting: "Waiting for your answer…",
+    waiting: "Waiting for your answer…",
     photosAnswered: (answer: string) => `Got it: ${answer}. Filing the rest now.`,
     photosSkipped: "All right, I'll leave the undated photos where they are.",
     photos1706: "1,706 photos",
     photos842: "842 photos",
+    and: ", ",
+    gotIt: (words: string) => `Got it: ${words}.`,
+
+    checkinTitle: "Evening check-in",
+    checkinHello: "Evening! Three quick things before we wrap up the day.",
+    checkinDinnerLabel: "Dinner",
+    checkinDinner: "Have you had dinner yet?",
+    checkinYes: "Yes",
+    checkinNotYet: "Not yet",
+    checkinTomorrowLabel: "Tomorrow",
+    checkinTomorrow: "Anything on tomorrow I should know about?",
+    checkinMeeting: "An early meeting at 9",
+    checkinBedLabel: "Bedtime",
+    checkinBed: "When are you going to bed?",
+    checkinNoted: "An early meeting at 9, noted. Then let's not stay up late.",
+    checkinMood: "And how are you feeling tonight?",
+    checkinLow: "Worn out",
+    checkinHigh: "Great",
+    checkinReply: "Thanks for telling me. Rest well; I'll remind you of the meeting at 8.",
+    checkinSkipped: "That's all right. Good night!",
+
+    remindTitle: "Reminders",
+    remindAsk: "Remind me to water the plants this evening, and to call Mom sometime this week.",
+    remindPlants: "What time should I remind you to water the plants?",
+    remindPlantsSet: "Done: I'll remind you to water the plants at 20:00.",
+    remindCall: "And when should I remind you to call Mom?",
+    tonight: "Tonight 21:00",
+    tomorrowNoon: "Tomorrow 12:30",
+    saturdayMorning: "Saturday 10:00",
+    remindCallSet: (when: string) => `Done: I'll remind you to call Mom on ${when}.`,
+    remindSkipped: "All right, no reminder for that one yet.",
+
+    giftTitle: "A gift for Mia",
+    giftAsk: "Mia's birthday is next Friday. Can you help me pick a gift and a card?",
+    giftWhich: "Flowers or a book?",
+    giftFlowers: "Flowers",
+    giftBook: "A book",
+    giftBookPicked: "A book it is. Now a card to go with it.",
+    giftCard: "Which card design do you like?",
+    cardBalloons: "Balloons",
+    cardCat: "A cat with a cake",
+    cardNight: "Night sky",
+    giftCardReply: (card: string) => `${card}, then. I'll order it with the book.`,
+    giftSkipped: "No rush. We can pick the card closer to the day.",
+
+    dinnerTitle: "Dinner tonight",
+    dinnerAsk: "Mia's coming over tonight. What should we have for dinner?",
+    dinnerWhich: "Hotpot or sushi?",
+    dinnerHotpot: "Hotpot",
+    dinnerSushi: "Sushi",
+    dinnerReply: (choice: string) => `${choice} it is. I'll find a place near you.`,
+    dinnerSkipped: "All right, we can decide later.",
+
+    cleanTitle: "Empty “To delete”",
+    cleanAsk: "Can you empty the To delete folder in Downloads?",
+    items14: "14 items",
+    cleanWhich: "There are 12 old installers in there, a zip file, and a PDF. What should go?",
+    cleanInstallers: "Only the installers",
+    cleanInstallersDetail: "12 files, 3.1 GB",
+    cleanZip: "The installers and the zip file",
+    cleanZipDetail: "13 files, 3.4 GB",
+    cleanEverything: "Everything",
+    cleanEverythingDetail: "14 files, 3.5 GB",
+    cleanAction: "delete 12 old installers",
+    cleanReason: "Last time you wanted a look before anything was deleted for good.",
+    cleanGo: "Deleting them now.",
+    cleanNotNow: "All right, they stay in To delete for now.",
+
+    journalTitle: "Today's journal",
+    journalAsk: "Let's write today's journal.",
+    journalRate: "How would you rate today, from 0 to 10?",
+    journalAwful: "Awful",
+    journalPerfect: "Perfect",
+    journalRated: "An 8, nice! Let's keep a note of why.",
+    journalBest: "What was the best part of your day?",
+    journalHint: "A moment, a person, a small thing…",
+    journalReply: "That sounds lovely. I've added it to today's entry.",
+    journalSkipped: "That's fine. I've saved today's entry as it is.",
+
+    tripTitle: "Weekend in Suzhou",
+    tripAsk: "I'd like a weekend trip to Suzhou next month. Can you plan it?",
+    tripWho: "Who's coming along?",
+    tripWhoAnswer: "Just Mia and me",
+    tripBefore: "The two of you, then. Before I plan the trip, a few things:",
+    tripBudgetLabel: "Budget",
+    tripBudget: "What's the budget per person?",
+    tripUnder1000: "Under ¥1,000",
+    tripUpTo2000: "¥1,000 to ¥2,000",
+    tripOver2000: "Over ¥2,000",
+    tripDatesLabel: "Dates",
+    tripDates: "Which Saturday works best?",
+    tripJan9: "Sat, Jan 9",
+    tripJan16: "Sat, Jan 16",
+    tripMoreLabel: "Anything else",
+    tripMore: "Anything I should keep in mind?",
+    tripMoreHint: "Food, pace, places you'd like to see…",
+    tripReply: "Thanks! I'll put a plan together and show you.",
+    tripSkipped: "No problem. I'll draft a plan, and you can change anything.",
 
     weatherTitle: "Watch Sunday's weather",
     weatherTask: "Keep an eye on Sunday's weather in Hangzhou and tell me if it is going to rain.",
@@ -121,6 +242,9 @@ const text = {
     seatBooked: "1 seat booked",
     results: "6 results",
     lines: "42 lines",
+    busAction: "book a bus ticket",
+    busReason: "It costs ¥28, and you like to hear about anything that costs money first.",
+    busRemembered: "Doesn't need to be asked before booking bus tickets",
     allowedReply: "Done: one seat on the 8:30 bus on Saturday.",
 
     miaTitle: "Message Mia",
@@ -213,11 +337,109 @@ const text = {
     photosModified: "按文件最后修改的日期",
     photosModifiedDetail: "往往是拷进来的那天，不一定是拍摄那天",
     photosLeave: "留在原处不动",
-    photosWaiting: "等你回答…",
+    waiting: "等你回答…",
     photosAnswered: (answer: string) => `好的：${answer}。剩下的这就归档。`,
     photosSkipped: "好，没日期的照片先留在原处。",
     photos1706: "1,706 张",
     photos842: "842 张",
+    and: "、",
+    gotIt: (words: string) => `好的：${words}。`,
+
+    checkinTitle: "晚间小结",
+    checkinHello: "晚上好！睡前问你三件小事。",
+    checkinDinnerLabel: "晚饭",
+    checkinDinner: "吃过晚饭了吗？",
+    checkinYes: "吃过了",
+    checkinNotYet: "还没",
+    checkinTomorrowLabel: "明天",
+    checkinTomorrow: "明天有什么事要我留意吗？",
+    checkinMeeting: "早上 9 点有个会",
+    checkinBedLabel: "睡觉",
+    checkinBed: "打算几点睡？",
+    checkinNoted: "早上 9 点的会，记下了。那今晚别熬夜。",
+    checkinMood: "今晚感觉怎么样？",
+    checkinLow: "累坏了",
+    checkinHigh: "很好",
+    checkinReply: "谢谢你告诉我。好好休息，明早 8 点我提醒你开会。",
+    checkinSkipped: "没关系，晚安！",
+
+    remindTitle: "提醒",
+    remindAsk: "今晚提醒我浇花，这周找个时间提醒我给妈妈打电话。",
+    remindPlants: "几点提醒你浇花？",
+    remindPlantsSet: "好的，今晚 20:00 提醒你浇花。",
+    remindCall: "给妈妈打电话，什么时候提醒你？",
+    tonight: "今晚 21:00",
+    tomorrowNoon: "明天 12:30",
+    saturdayMorning: "周六 10:00",
+    remindCallSet: (when: string) => `好的，${when}提醒你给妈妈打电话。`,
+    remindSkipped: "好，这个先不设提醒。",
+
+    giftTitle: "米娅的生日礼物",
+    giftAsk: "米娅下周五生日，帮我挑份礼物和一张贺卡？",
+    giftWhich: "送花还是送书？",
+    giftFlowers: "送花",
+    giftBook: "送书",
+    giftBookPicked: "那就送书。再挑张贺卡配上。",
+    giftCard: "喜欢哪种贺卡？",
+    cardBalloons: "气球",
+    cardCat: "小猫和蛋糕",
+    cardNight: "星空",
+    giftCardReply: (card: string) => `那就选「${card}」，和书一起下单。`,
+    giftSkipped: "不急，贺卡离生日近些再挑。",
+
+    dinnerTitle: "今晚吃什么",
+    dinnerAsk: "米娅今晚过来，晚饭吃什么好？",
+    dinnerWhich: "火锅还是寿司？",
+    dinnerHotpot: "火锅",
+    dinnerSushi: "寿司",
+    dinnerReply: (choice: string) => `那就吃${choice}，我找家近一点的。`,
+    dinnerSkipped: "好，晚点再定。",
+
+    cleanTitle: "清空「待删除」",
+    cleanAsk: "把下载里的「待删除」文件夹清空吧？",
+    items14: "14 项",
+    cleanWhich: "里面有 12 个旧安装包，还有一个压缩包和一个 PDF。要删哪些？",
+    cleanInstallers: "只删安装包",
+    cleanInstallersDetail: "12 个文件，3.1 GB",
+    cleanZip: "安装包和压缩包",
+    cleanZipDetail: "13 个文件，3.4 GB",
+    cleanEverything: "全部删掉",
+    cleanEverythingDetail: "14 个文件，3.5 GB",
+    cleanAction: "删除 12 个旧安装包",
+    cleanReason: "上次你说删东西之前想先看一眼。",
+    cleanGo: "这就删。",
+    cleanNotNow: "好，先留在「待删除」里。",
+
+    journalTitle: "今天的日记",
+    journalAsk: "来写今天的日记吧。",
+    journalRate: "今天打几分？0 到 10 分。",
+    journalAwful: "很糟",
+    journalPerfect: "完美",
+    journalRated: "8 分，不错！也记一下好在哪儿。",
+    journalBest: "今天最开心的是什么？",
+    journalHint: "一个瞬间、一个人、一件小事……",
+    journalReply: "听起来真好，我写进今天的日记了。",
+    journalSkipped: "没关系，今天的日记就先这样保存。",
+
+    tripTitle: "苏州周末游",
+    tripAsk: "下个月想去苏州过个周末，帮我安排一下？",
+    tripWho: "都有谁去？",
+    tripWhoAnswer: "就我和米娅",
+    tripBefore: "那就你们两个人。安排行程之前，先问几件事：",
+    tripBudgetLabel: "预算",
+    tripBudget: "每人预算多少？",
+    tripUnder1000: "1,000 元以内",
+    tripUpTo2000: "1,000 到 2,000 元",
+    tripOver2000: "2,000 元以上",
+    tripDatesLabel: "日期",
+    tripDates: "哪个周六合适？",
+    tripJan9: "1月9日（周六）",
+    tripJan16: "1月16日（周六）",
+    tripMoreLabel: "其他",
+    tripMore: "还有什么要我注意的？",
+    tripMoreHint: "吃的、节奏、想去的地方……",
+    tripReply: "谢谢！我排好行程给你看。",
+    tripSkipped: "没问题，我先排个草稿，哪里不合适你再改。",
 
     weatherTitle: "盯着周日天气",
     weatherTask: "盯着周日杭州的天气，预报说要下雨就提醒我。",
@@ -235,6 +457,9 @@ const text = {
     seatBooked: "已订 1 个座位",
     results: "6 条结果",
     lines: "42 行",
+    busAction: "订一张车票",
+    busReason: "要花 28 元，花钱的事你一般想先知道。",
+    busRemembered: "订车票不用先问",
     allowedReply: "订好了：周六 8:30 那班车的一个座位。",
 
     miaTitle: "给米娅发消息",
@@ -296,6 +521,9 @@ function devices(t: Texts): Device[] {
   ];
 }
 
+/** What the character says once a question is answered, by how it was answered. */
+type Reply = (answer: QuestionAnswer) => string;
+
 /** A scripted session as it starts, with what the sidebar needs besides its conversation. */
 interface Scripted {
   conversation: Conversation;
@@ -305,6 +533,8 @@ interface Scripted {
   idleFor: number;
   /** Blocks that share a step, such as a response with its tool calls; every other block is a step of its own. */
   steps?: string[][];
+  /** The replies to the session's questions, by question id. */
+  replies?: Record<string, Reply>;
 }
 
 /** A live session of the fake. */
@@ -324,6 +554,8 @@ interface Live {
   deviceId?: string;
   /** Minutes the session has been idle so far, for its archive countdown. */
   idleFor: number;
+  /** The replies to the session's questions, by question id. */
+  replies: Record<string, Reply>;
   /** The canned reply on its way, which stopping and rewinding cancel. */
   reply?: ReturnType<typeof setTimeout>;
   /** What the screens read: rebuilt, as a new object, whenever the session changes. */
@@ -338,7 +570,62 @@ function session(
   return { acceptsTasks: true, contextUsed: 0.08, character: { name: t.character }, ...conversation };
 }
 
-function scripted(t: Texts): Scripted[] {
+/** A small picture made for the fake, as a data URL: no third-party art. */
+const picture = (body: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">${body}</svg>`)}`;
+
+/** The card designs offered for Mia's birthday: balloons, a cat with a cake, and a night sky. */
+const CARD_BALLOONS = picture(
+  '<rect width="56" height="56" fill="#fdf0d5"/>' +
+    '<path d="M18 30q-2 10 2 20M28 26q2 12-1 24M38 31q3 10-2 19" stroke="#8a8a8a" fill="none"/>' +
+    '<ellipse cx="18" cy="22" rx="7" ry="9" fill="#ef6f6c"/>' +
+    '<ellipse cx="28" cy="17" rx="7" ry="9" fill="#5fb3f0"/>' +
+    '<ellipse cx="38" cy="23" rx="7" ry="9" fill="#f6c453"/>',
+);
+const CARD_CAT = picture(
+  '<rect width="56" height="56" fill="#e9f3e6"/>' +
+    '<path d="M12 27l2-13 8 7zM32 27l-2-13-8 7z" fill="#f2a65a"/>' +
+    '<circle cx="22" cy="30" r="11" fill="#f2a65a"/>' +
+    '<circle cx="18" cy="29" r="1.5" fill="#3a2b20"/><circle cx="26" cy="29" r="1.5" fill="#3a2b20"/>' +
+    '<path d="M20 33q2 2 4 0" stroke="#3a2b20" stroke-width="1.2" fill="none"/>' +
+    '<rect x="35" y="36" width="14" height="10" rx="2" fill="#f7c6d6"/>' +
+    '<rect x="35" y="36" width="14" height="3" rx="1.5" fill="#fff"/>' +
+    '<rect x="41.2" y="30" width="1.6" height="6" fill="#5fb3f0"/>' +
+    '<path d="M42 25.5q2.2 2.5 0 4.5q-2.2-2 0-4.5z" fill="#f6c453"/>',
+);
+const CARD_NIGHT = picture(
+  '<rect width="56" height="56" fill="#1f2a4d"/>' +
+    '<circle cx="38" cy="18" r="8" fill="#f6e7a6"/><circle cx="42" cy="15" r="7" fill="#1f2a4d"/>' +
+    '<circle cx="12" cy="12" r="1.2" fill="#fff"/><circle cx="22" cy="22" r="1" fill="#fff"/>' +
+    '<circle cx="16" cy="32" r="1.3" fill="#fff"/><circle cx="47" cy="34" r="1" fill="#fff"/>' +
+    '<path d="M0 46q14-8 28-2t28-2v14H0z" fill="#2c3a63"/>',
+);
+
+/**
+ * The reminder session's quick picks, from `now`: tonight at 21:00, tomorrow
+ * at 12:30, and the coming Saturday at 10:00, each as a time answer's value.
+ */
+function suggestedTimes(now: Date) {
+  const at = (days: number, hours: number, minutes: number) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() + days);
+    day.setHours(hours, minutes, 0, 0);
+    return withOffset(localDateTime(day));
+  };
+  // A week ahead when today is Saturday.
+  const toSaturday = (6 - now.getDay() + 7) % 7 || 7;
+  return { tonight: at(0, 21, 0), tomorrow: at(1, 12, 30), saturday: at(toSaturday, 10, 0) };
+}
+
+/** The words of a Choice's answer, or the user's own, as the character's reply repeats them. */
+function said(answer: QuestionAnswer, t: Texts): string {
+  if ("choices" in answer) return [...answer.choices, ...(answer.other ? [answer.other] : [])].join(t.and);
+  return "words" in answer ? answer.words : "";
+}
+
+function scripted(t: Texts, locale: Locale, now: Date): Scripted[] {
+  const zone = timeZone();
+  const times = suggestedTimes(now);
   const errands: SessionLink = { id: "errands", title: t.errandsTitle };
   const dispatched: DispatchedTask[] = [
     {
@@ -437,6 +724,22 @@ function scripted(t: Texts): Scripted[] {
     { kind: "message", id: "m2", text: t.m2, time: "09:12" },
     { kind: "remembered", id: "r1", text: t.remembered },
     { kind: "received", id: "rv-hike", text: t.busTask, from: errands },
+    // It spends money, so the character chose to ask first, and the user told it not to ask
+    // again, which it remembered (UI design note, sections 4.5 and 4.13).
+    {
+      kind: "question",
+      id: "h-q",
+      question: {
+        id: "hq1",
+        form: "confirm",
+        action: t.busAction,
+        device: t.laptop,
+        reason: t.busReason,
+        arguments: 'Bus.Book({\n  "from": "Hangzhou East",\n  "to": "Jiuxi",\n  "departure": "2026-11-21T08:30",\n  "seats": 1\n})',
+        answer: { confirm: "go", dontAskAgain: true },
+      },
+    },
+    { kind: "remembered", id: "r2", text: t.busRemembered },
     { kind: "working", id: "w2", text: t.w2 },
     {
       kind: "tool",
@@ -542,14 +845,254 @@ function scripted(t: Texts): Scripted[] {
       ),
     },
     {
+      // Started by the evening routine: a few small questions answered at once, then the mood.
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "checkin",
+          title: t.checkinTitle,
+          kind: "shared",
+          contextUsed: 0.06,
+          blocks: [
+            {
+              kind: "question",
+              id: "ci-q1",
+              question: {
+                id: "ci1",
+                form: "several",
+                text: t.checkinHello,
+                questions: [
+                  { label: t.checkinDinnerLabel, question: { form: "either", text: t.checkinDinner, choices: [t.checkinYes, t.checkinNotYet] } },
+                  { label: t.checkinTomorrowLabel, question: { form: "text", text: t.checkinTomorrow } },
+                  {
+                    label: t.checkinBedLabel,
+                    question: {
+                      form: "time",
+                      text: t.checkinBed,
+                      pick: "time",
+                      suggestions: ["22:30", "23:00", "23:30"].map((value) => ({ label: value, value })),
+                    },
+                  },
+                ],
+                answer: { parts: [{ either: t.checkinYes }, { text: t.checkinMeeting }, null] },
+              },
+            },
+            { kind: "message", id: "ci-m", text: t.checkinNoted, time: "21:41" },
+            {
+              kind: "question",
+              id: "ci-q2",
+              question: { id: "ci2", form: "scale", text: t.checkinMood, from: 1, to: 5, faces: true, low: t.checkinLow, high: t.checkinHigh },
+            },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: { ci2: (answer) => ("skipped" in answer ? t.checkinSkipped : "words" in answer ? t.gotIt(answer.words) : t.checkinReply) },
+    },
+    {
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "reminders",
+          title: t.remindTitle,
+          kind: "shared",
+          contextUsed: 0.05,
+          blocks: [
+            { kind: "user", id: "rm-u", text: t.remindAsk, time: "18:20" },
+            {
+              kind: "question",
+              id: "rm-q1",
+              question: {
+                id: "rm1",
+                form: "time",
+                text: t.remindPlants,
+                pick: "time",
+                suggestions: ["19:00", "20:00", "21:00"].map((value) => ({ label: value, value })),
+                answer: { time: "20:00", zone },
+              },
+            },
+            { kind: "message", id: "rm-m", text: t.remindPlantsSet, time: "18:21" },
+            {
+              kind: "question",
+              id: "rm-q2",
+              question: {
+                id: "rm2",
+                form: "time",
+                text: t.remindCall,
+                pick: "datetime",
+                suggestions: [
+                  { label: t.tonight, value: times.tonight },
+                  { label: t.tomorrowNoon, value: times.tomorrow },
+                  { label: t.saturdayMorning, value: times.saturday },
+                ],
+              },
+            },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: {
+        rm2: (answer) =>
+          "skipped" in answer
+            ? t.remindSkipped
+            : "time" in answer
+              ? t.remindCallSet(formatTime(answer, locale))
+              : "words" in answer
+                ? t.gotIt(answer.words)
+                : t.reply,
+      },
+    },
+    {
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "mia-gift",
+          title: t.giftTitle,
+          kind: "shared",
+          contextUsed: 0.09,
+          blocks: [
+            { kind: "user", id: "g-u", text: t.giftAsk, time: "12:05" },
+            {
+              kind: "question",
+              id: "g-q1",
+              question: { id: "g1", form: "either", text: t.giftWhich, choices: [t.giftFlowers, t.giftBook], answer: { either: t.giftBook } },
+            },
+            { kind: "message", id: "g-m", text: t.giftBookPicked, time: "12:06" },
+            {
+              kind: "question",
+              id: "g-q2",
+              question: {
+                id: "g2",
+                form: "choice",
+                text: t.giftCard,
+                options: [
+                  { label: t.cardBalloons, image: CARD_BALLOONS },
+                  { label: t.cardCat, image: CARD_CAT },
+                  { label: t.cardNight, image: CARD_NIGHT },
+                ],
+              },
+            },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: {
+        g2: (answer) =>
+          "skipped" in answer
+            ? t.giftSkipped
+            : "choices" in answer && answer.choices.length > 0
+              ? t.giftCardReply(answer.choices.join(t.and))
+              : t.gotIt(said(answer, t)),
+      },
+    },
+    {
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "dinner",
+          title: t.dinnerTitle,
+          kind: "shared",
+          contextUsed: 0.03,
+          blocks: [
+            { kind: "user", id: "dn-u", text: t.dinnerAsk, time: "17:30" },
+            { kind: "question", id: "dn-q", question: { id: "dn1", form: "either", text: t.dinnerWhich, choices: [t.dinnerHotpot, t.dinnerSushi] } },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: {
+        dn1: (answer) =>
+          "skipped" in answer ? t.dinnerSkipped : "either" in answer ? t.dinnerReply(answer.either) : "words" in answer ? t.gotIt(answer.words) : t.reply,
+      },
+    },
+    {
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "journal",
+          title: t.journalTitle,
+          kind: "shared",
+          contextUsed: 0.05,
+          blocks: [
+            { kind: "user", id: "j-u", text: t.journalAsk, time: "22:10" },
+            {
+              kind: "question",
+              id: "j-q1",
+              question: { id: "j1", form: "scale", text: t.journalRate, from: 0, to: 10, low: t.journalAwful, high: t.journalPerfect, answer: { scale: 8 } },
+            },
+            { kind: "message", id: "j-m", text: t.journalRated, time: "22:11" },
+            { kind: "question", id: "j-q2", question: { id: "j2", form: "text", text: t.journalBest, long: true, hint: t.journalHint } },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: { j2: (answer) => ("skipped" in answer ? t.journalSkipped : t.journalReply) },
+    },
+    {
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "trip",
+          title: t.tripTitle,
+          kind: "shared",
+          contextUsed: 0.06,
+          blocks: [
+            { kind: "user", id: "tr-u", text: t.tripAsk, time: "20:15" },
+            { kind: "question", id: "tr-q1", question: { id: "tr1", form: "text", text: t.tripWho, answer: { text: t.tripWhoAnswer } } },
+            {
+              kind: "question",
+              id: "tr-q2",
+              question: {
+                id: "tr2",
+                form: "several",
+                text: t.tripBefore,
+                questions: [
+                  {
+                    label: t.tripBudgetLabel,
+                    question: {
+                      form: "choice",
+                      text: t.tripBudget,
+                      options: [{ label: t.tripUnder1000 }, { label: t.tripUpTo2000 }, { label: t.tripOver2000 }],
+                    },
+                  },
+                  {
+                    label: t.tripDatesLabel,
+                    question: {
+                      form: "time",
+                      text: t.tripDates,
+                      pick: "date",
+                      suggestions: [
+                        { label: t.tripJan9, value: "2027-01-09" },
+                        { label: t.tripJan16, value: "2027-01-16" },
+                      ],
+                    },
+                  },
+                  { label: t.tripMoreLabel, question: { form: "text", text: t.tripMore, hint: t.tripMoreHint } },
+                ],
+              },
+            },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: { tr2: (answer) => ("skipped" in answer ? t.tripSkipped : t.tripReply) },
+    },
+    {
       deviceId: "laptop",
       idleFor: 0,
       // One response searched and read three things at once; the next sent two messages.
-      // The booking call shares a step with its working text; its result is reported in the next step.
+      // Once the user said go ahead, one response remembered not to ask again and made the
+      // booking call with its working text; its result is reported in the next step.
       steps: [
         ["th1", "w1", "t1", "t2", "t3"],
         ["m1", "m2"],
-        ["w2", "t5"],
+        ["r2", "w2", "t5"],
       ],
       conversation: session(
         {
@@ -598,6 +1141,70 @@ function scripted(t: Texts): Scripted[] {
         },
         t,
       ),
+    },
+    {
+      deviceId: "laptop",
+      idleFor: 0,
+      conversation: session(
+        {
+          id: "cleanup",
+          title: t.cleanTitle,
+          kind: "device",
+          device: t.laptop,
+          contextUsed: 0.07,
+          blocks: [
+            { kind: "user", id: "cl-u", text: t.cleanAsk, time: "10:02" },
+            {
+              kind: "tool",
+              id: "cl-t1",
+              call: tool({
+                id: "cl-t1",
+                name: { toolset: "Files", tool: "List", argument: "~/Downloads/To delete" },
+                category: "files",
+                status: "done",
+                summary: t.items14,
+                durationMs: 300,
+                device: t.laptop,
+                startedAt: "10:02:05",
+              }),
+            },
+            {
+              kind: "question",
+              id: "cl-q1",
+              question: {
+                id: "cl1",
+                form: "choice",
+                text: t.cleanWhich,
+                options: [
+                  { label: t.cleanInstallers, detail: t.cleanInstallersDetail },
+                  { label: t.cleanZip, detail: t.cleanZipDetail },
+                  { label: t.cleanEverything, detail: t.cleanEverythingDetail },
+                ],
+                answer: { choices: [t.cleanInstallers] },
+              },
+            },
+            // Deleting for good: the user's habit says to ask first (UI design note, sections 4.5 and 4.13).
+            {
+              kind: "question",
+              id: "cl-q2",
+              question: {
+                id: "cl2",
+                form: "confirm",
+                action: t.cleanAction,
+                device: t.laptop,
+                reason: t.cleanReason,
+                arguments: 'Files.Delete({\n  "folder": "~/Downloads/To delete",\n  "match": ["*.exe", "*.msi"],\n  "files": 12,\n  "size": "3.1 GB"\n})',
+              },
+            },
+          ],
+          activity: { text: t.waiting },
+        },
+        t,
+      ),
+      replies: {
+        cl2: (answer) =>
+          "confirm" in answer ? (answer.confirm === "go" ? t.cleanGo : t.cleanNotNow) : "words" in answer ? t.gotIt(answer.words) : t.reply,
+      },
     },
     {
       deviceId: "laptop",
@@ -669,6 +1276,7 @@ function scripted(t: Texts): Scripted[] {
               id: "p-q",
               question: {
                 id: "q1",
+                form: "choice",
                 text: t.photosQuestion,
                 options: [
                   { label: t.photosUndated, detail: t.photosUndatedDetail },
@@ -678,10 +1286,11 @@ function scripted(t: Texts): Scripted[] {
               },
             },
           ],
-          activity: { text: t.photosWaiting },
+          activity: { text: t.waiting },
         },
         t,
       ),
+      replies: { q1: (answer) => ("skipped" in answer ? t.photosSkipped : t.photosAnswered(said(answer, t))) },
     },
     {
       deviceId: "homeserver",
@@ -783,12 +1392,6 @@ function statusOf(live: Live, idleLimit: number): SessionStatus {
   }
 }
 
-/** The words of an answer, as the character's reply repeats them. */
-function answerText(answer: QuestionAnswer): string {
-  if ("skipped" in answer) return "";
-  return [...answer.choices, ...(answer.other ? [answer.other] : [])].join(", ");
-}
-
 export function createFakeSource(locale: Locale): SessionSource {
   const t = text[locale];
   const deviceList = devices(t);
@@ -814,12 +1417,13 @@ export function createFakeSource(locale: Locale): SessionSource {
       folded: new Map(),
       deviceId: extra.deviceId,
       idleFor: extra.idleFor,
+      replies: extra.replies ?? {},
       conversation,
     };
     item.conversation = snapshot(item);
     live.set(meta.id, item);
   };
-  for (const { conversation, ...extra } of scripted(t)) add(conversation, extra);
+  for (const { conversation, ...extra } of scripted(t, locale, new Date())) add(conversation, extra);
 
   const summarize = (): SessionSummary[] =>
     [...live.values()].map((item) => ({
@@ -884,6 +1488,18 @@ export function createFakeSource(locale: Locale): SessionSource {
   const thinking = (item: Live) => {
     item.meta = { ...item.meta, activity: { text: t.thinking } };
   };
+  /** Records the answer to the question `questionId`, and the turn goes on to the character's reply to it. */
+  const answer = (item: Live, questionId: string, given: QuestionAnswer) => {
+    fold(
+      item,
+      (block) => block.kind === "question" && block.question.id === questionId,
+      (block) => (block.kind === "question" ? { ...block, question: { ...block.question, answer: given } } : block),
+    );
+    item.idleFor = 0;
+    thinking(item);
+    refresh(item);
+    reply(item, item.replies[questionId]?.(given) ?? t.reply);
+  };
 
   return {
     devices: () => deviceList,
@@ -915,16 +1531,9 @@ export function createFakeSource(locale: Locale): SessionSource {
       const question = pendingQuestion(item.conversation);
       const user: Block = { kind: "user", id: nextId("u"), text: message, time: now(), ...(quote ? { quote } : {}) };
       if (question) {
-        // The message is the answer, in the user's own words; the turn goes on.
-        fold(
-          item,
-          (block) => block.kind === "question" && block.question.id === question.id,
-          (block) => (block.kind === "question" ? { ...block, question: { ...block.question, answer: { choices: [], other: message } } } : block),
-        );
+        // The message is the answer, in the user's own words, and shows as the user's bubble too.
         append(item, user);
-        thinking(item);
-        refresh(item);
-        reply(item, t.photosAnswered(message));
+        answer(item, question.id, { words: message });
         return;
       }
       const running = item.meta.activity !== undefined;
@@ -940,18 +1549,9 @@ export function createFakeSource(locale: Locale): SessionSource {
       stopTurn(item);
       refresh(item);
     },
-    answerQuestion(id, questionId, answer) {
+    answerQuestion(id, questionId, given) {
       const item = live.get(id);
-      if (!item) return;
-      fold(
-        item,
-        (block) => block.kind === "question" && block.question.id === questionId,
-        (block) => (block.kind === "question" ? { ...block, question: { ...block.question, answer } } : block),
-      );
-      item.idleFor = 0;
-      thinking(item);
-      refresh(item);
-      reply(item, "skipped" in answer ? t.photosSkipped : t.photosAnswered(answerText(answer)));
+      if (item && pendingQuestion(item.conversation)?.id === questionId) answer(item, questionId, given);
     },
     setAcceptsTasks(id, accepts) {
       const item = live.get(id);

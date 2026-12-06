@@ -37,6 +37,12 @@ describe("Sidebar", () => {
       expect.stringContaining(en.sidebar.shared),
       expect.stringContaining("Errands this week"),
       expect.stringContaining("Last month's bills"),
+      expect.stringContaining("Evening check-in"),
+      expect.stringContaining("Reminders"),
+      expect.stringContaining("A gift for Mia"),
+      expect.stringContaining("Dinner tonight"),
+      expect.stringContaining("Today's journal"),
+      expect.stringContaining("Weekend in Suzhou"),
     ]);
     expect(groupNames()).toEqual([en.sidebar.shared, `My laptop${en.sidebar.thisDevice}`, "Study desktop", "Home server", `Phone${en.sidebar.offline}`]);
   });
@@ -54,7 +60,7 @@ describe("Sidebar", () => {
     await user.click(screen.getByRole("button", { name: en.sidebar.fold(en.sidebar.shared) }));
     const unfold = screen.getByRole("button", { name: en.sidebar.unfold(en.sidebar.shared) });
     expect(unfold.getAttribute("aria-expanded")).toBe("false");
-    expect(unfold.textContent).toContain("2");
+    expect(unfold.textContent).toContain("8");
     expect(screen.queryByRole("button", { name: /^Errands this week/ })).toBeNull();
     cleanup();
     renderSidebar();

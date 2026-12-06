@@ -1,4 +1,4 @@
-/* The input and activity line: at the top of the pet's window, like its bubbles. */
+/* The input, a question's small card, and the activity line: at the top of the pet's window, like its bubbles. */
 
 .panel {
   position: absolute;
@@ -36,6 +36,82 @@
 .hint {
   color: var(--nl-color-ink-tertiary);
   font-size: var(--nl-font-size-xs);
+}
+
+/* A question's small card: the question, at most four lines of it, then what answers it. */
+.text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nl-space-1);
+}
+
+/* A Scale's five buttons in one row, of equal width. */
+.scale {
+  display: flex;
+  gap: var(--nl-space-1);
+}
+
+.scale .button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.scale svg {
+  width: var(--nl-size-icon-sm);
+  height: var(--nl-size-icon-sm);
+  vertical-align: middle;
+}
+
+.button,
+.primary {
+  min-height: 26px;
+  padding: 0 var(--nl-space-2);
+  border: var(--nl-border-width-hairline) solid var(--nl-color-line-default);
+  border-radius: var(--nl-radius-md);
+  background: var(--nl-color-surface-raised);
+  color: var(--nl-color-ink-primary);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--nl-color-state-hover);
+}
+
+.primary {
+  border-color: transparent;
+  background: var(--nl-color-action-fill);
+  color: var(--nl-color-action-on-fill);
+}
+
+.link {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--nl-color-ink-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:focus-visible,
+.primary:focus-visible,
+.link:focus-visible {
+  outline: var(--nl-focus-width) solid var(--nl-color-focus);
+  outline-offset: 1px;
 }
 
 .activity {

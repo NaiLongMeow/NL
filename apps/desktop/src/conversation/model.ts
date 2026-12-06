@@ -58,21 +58,177 @@ export interface ToolCall {
   startedAt: string;
 }
 
-/** What the user gave for a question: the options picked and any words of their own, or nothing. */
-export type QuestionAnswer = { choices: string[]; other?: string } | { skipped: true };
-
 /**
- * A question the character asks the user, with options to pick from (note,
- * section 4.13). The turn waits for the answer.
+ * A question the character asks the user with the question tool, `ask`
+ * (note, section 4.13). The turn waits for the answer. The character picks
+ * the form that fits the question; a form is only how the question is
+ * shown, since the user can always answer in their own words instead
+ * (Something else, the composer, or the pet's input) or skip it.
+ *
+ * Everything a question holds is in the character's words, in the user's
+ * language: the question, its options, hints, and labels.
  */
-export interface QuestionRequest {
-  id: string;
-  /** The question, in the character's words. */
+export type QuestionRequest = { id: string; answer?: QuestionAnswer } & QuestionForm;
+
+/** The forms of a question (note, section 4.13), told apart by `form`. */
+export type QuestionForm = ChoiceQuestion | TextQuestion | EitherQuestion | ConfirmQuestion | ScaleQuestion | TimeQuestion | SeveralQuestion;
+
+/** The forms a question inside Several can take: all but Confirm and Several. */
+export type PartQuestion = ChoiceQuestion | TextQuestion | EitherQuestion | ScaleQuestion | TimeQuestion;
+
+/** One of a few answers the character can name, picked from rows. */
+export interface ChoiceQuestion {
+  form: "choice";
+  /** The question. */
   text: string;
-  options: { label: string; detail?: string }[];
+  /** 2 to 6 options. The last row, Something else, is the card's own. */
+  options: ChoiceOption[];
   /** The user may pick more than one option. */
   multiple?: boolean;
-  answer?: QuestionAnswer;
+}
+
+export interface ChoiceOption {
+  label: string;
+  /** A line under the label. */
+  detail?: string;
+  /** A small picture before the label, such as a photo to choose from: a URL the view can show, of a file of the session. */
+  image?: string;
+}
+
+/** An answer that can only be the user's own words, typed in a box. */
+export interface TextQuestion {
+  form: "text";
+  text: string;
+  /** The character expects more than a line: the box has several lines. */
+  long?: boolean;
+  /** A hint inside the empty box, in the character's words. */
+  hint?: string;
+}
+
+/** One of exactly two answers the character names, such as "Saturday" or "Sunday". */
+export interface EitherQuestion {
+  form: "either";
+  text: string;
+  choices: [string, string];
+}
+
+/**
+ * Whether the character may go ahead with one action of its own. It asks
+ * only when it chooses to, from what it knows of the user's habits (note,
+ * section 4.5): nothing in the harness requires the question, waits for it
+ * but the character itself, or turns its answer into a permission (product
+ * rule 11). Its title line takes the place of the question: "Dafeiyu wants
+ * to {action} on {device}".
+ */
+export interface ConfirmQuestion {
+  form: "confirm";
+  /** What the character wants to do, in its words, such as "book a bus ticket". */
+  action: string;
+  /** The display name of the device the action runs on. */
+  device: string;
+  /** Why it asks, in its words. */
+  reason?: string;
+  /** The tool call it means to make, as text, shown on request. */
+  arguments?: string;
+}
+
+/** A rating or a feeling, as a row of buttons from `from` to `to`. */
+export interface ScaleQuestion {
+  form: "scale";
+  text: string;
+  /** 0 or 1. */
+  from: 0 | 1;
+  /** At most `from` + 10. */
+  to: number;
+  /** Faces instead of numbers, for a mood; only for a scale of 1 to 5. */
+  faces?: boolean;
+  /** The character's words under the lowest and the highest button, such as "Exhausted" and "Full of energy". */
+  low?: string;
+  high?: string;
+}
+
+/** What a Time question asks for. */
+export type TimePick = "date" | "time" | "datetime";
+
+/** A date, a time, or both, with up to four quick picks the character suggests. */
+export interface TimeQuestion {
+  form: "time";
+  text: string;
+  pick: TimePick;
+  /** Up to 4 chips that answer in one click; `value` is in the answer's format (`TimeAnswer`). */
+  suggestions?: { label: string; value: string }[];
+}
+
+/** A few small, related questions in one card, each under a short label. */
+export interface SeveralQuestion {
+  form: "several";
+  /** What the questions are for, such as "Before I plan the trip…". */
+  text: string;
+  /** Up to 4 questions. */
+  questions: { label: string; question: PartQuestion }[];
+}
+
+/**
+ * How the user answered (note, section 4.13). The answer goes back to the
+ * character as the tool's result, saying how it was given, so the kinds
+ * stay apart: options picked, the user's own words, a text typed in a Text
+ * question's box, and so on.
+ */
+export type QuestionAnswer = PartAnswer | ConfirmAnswer | SeveralAnswer | WordsAnswer | { skipped: true };
+
+/** The answers a question inside Several can have. */
+export type PartAnswer = ChoiceAnswer | TextAnswer | EitherAnswer | ScaleAnswer | TimeAnswer;
+
+/** The options picked, with the user's own words when they used Something else too. */
+export interface ChoiceAnswer {
+  choices: string[];
+  other?: string;
+}
+
+/** What the user typed in a Text question's box. */
+export interface TextAnswer {
+  text: string;
+}
+
+/** One of Either's two answers. */
+export interface EitherAnswer {
+  either: string;
+}
+
+/**
+ * Confirm's answer: go ahead, or not now. `dontAskAgain` is the box "Don't
+ * ask me about this again", which goes to the character with the answer;
+ * the character decides whether to remember it (note, section 4.13).
+ */
+export interface ConfirmAnswer {
+  confirm: "go" | "not-now";
+  dontAskAgain: boolean;
+}
+
+/** The value picked on a Scale. */
+export interface ScaleAnswer {
+  scale: number;
+}
+
+/**
+ * A time, as timers and routines need it (design 0004): ISO 8601, as
+ * `YYYY-MM-DD` for a date, `HH:MM` for a time, and `YYYY-MM-DDTHH:MM` with
+ * the UTC offset, such as `2026-12-08T21:00+08:00`, for both; and the user's
+ * IANA time zone, such as `Asia/Shanghai`.
+ */
+export interface TimeAnswer {
+  time: string;
+  zone: string;
+}
+
+/** The answers of Several, one per question in order; null for a question left blank, which counts as skipped. */
+export interface SeveralAnswer {
+  parts: (PartAnswer | null)[];
+}
+
+/** The user's own words in place of the form: from Something else, or sent from the composer or the pet. */
+export interface WordsAnswer {
+  words: string;
 }
 
 /** A block quoted in the user's message (note, section 4.15): who wrote it and its text. */
@@ -264,4 +420,29 @@ export function characterState(conversation: Conversation): CharacterState {
 export function pendingQuestion(conversation: Conversation): QuestionRequest | undefined {
   for (const block of conversation.blocks) if (block.kind === "question" && !block.question.answer) return block.question;
   return undefined;
+}
+
+/** The user's IANA time zone, which a time answer carries. */
+export function timeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+const two = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * A local date and time, `YYYY-MM-DDTHH:MM` as a datetime-local input gives
+ * it, with the UTC offset it has in the user's time zone on that day, such
+ * as `2026-12-08T21:00+08:00`: the offset can differ from today's across a
+ * change of daylight saving time.
+ */
+export function withOffset(local: string): string {
+  const minutes = -new Date(local).getTimezoneOffset();
+  const sign = minutes < 0 ? "-" : "+";
+  const size = Math.abs(minutes);
+  return `${local.slice(0, 16)}${sign}${two(Math.floor(size / 60))}:${two(size % 60)}`;
+}
+
+/** `date` as a local `YYYY-MM-DDTHH:MM`, without an offset. */
+export function localDateTime(date: Date): string {
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
 }

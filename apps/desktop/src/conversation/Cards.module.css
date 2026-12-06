@@ -46,21 +46,10 @@
   white-space: nowrap;
 }
 
-.live {
+/* Confirm's line on why the character asks. */
+.why {
   margin: 0;
   color: var(--nl-color-ink-secondary);
-}
-
-.live {
-  display: flex;
-  align-items: center;
-  gap: var(--nl-space-2);
-}
-
-.live svg {
-  width: var(--nl-size-icon-sm);
-  height: var(--nl-size-icon-sm);
-  color: var(--nl-color-accent-text);
 }
 
 .actions {
@@ -70,9 +59,10 @@
   margin-top: var(--nl-space-2);
 }
 
+/* What the user answered; a long answer wraps under its first line, and the icon stays beside that line. */
 .decision {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--nl-space-1);
   margin: var(--nl-space-1) 0 0;
   color: var(--nl-color-ink-secondary);
@@ -80,8 +70,16 @@
 }
 
 .decision svg {
+  flex: none;
   width: var(--nl-size-icon-sm);
   height: var(--nl-size-icon-sm);
+  margin-top: 2px;
+}
+
+.answerText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 /* The dispatch card's rows: status, task, the session it went to, and a short note. */
@@ -368,4 +366,256 @@
   align-self: center;
   color: var(--nl-color-ink-tertiary);
   font-size: var(--nl-type-caption-font-size);
+}
+
+/* A question's picture before an option's label, such as a photo to choose from. */
+.optionImage {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--nl-radius-md);
+  object-fit: cover;
+}
+
+.option:has(.optionImage) {
+  align-items: center;
+}
+
+.option:has(.optionImage) input {
+  margin-top: 0;
+}
+
+/* Text: one line, or a box of three lines that grows to eight (TextBox). */
+.textBox {
+  width: 100%;
+  padding: var(--nl-space-2) var(--nl-space-3);
+  border: var(--nl-border-width-hairline) solid var(--nl-color-line-default);
+  border-radius: var(--nl-radius-md);
+  background: var(--nl-color-surface-app);
+  color: var(--nl-color-ink-primary);
+  font: inherit;
+  line-height: var(--nl-type-ui-line-height);
+  resize: none;
+}
+
+.textBox::placeholder,
+.otherInput::placeholder {
+  color: var(--nl-color-ink-tertiary);
+}
+
+.textBox:focus-visible {
+  outline: var(--nl-focus-width) solid var(--nl-color-focus);
+  outline-offset: 1px;
+}
+
+/* Either's answers, and Confirm's: two buttons of equal width, so that neither looks preferred. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  gap: var(--nl-space-2);
+}
+
+.pair .pairButton {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Inside Several a click selects: the selected answer in the accent, as a picked option is. */
+.pair [aria-pressed="true"],
+.scaleButtons [aria-pressed="true"],
+.chips [aria-pressed="true"] {
+  border-color: var(--nl-color-accent-fill);
+  background: var(--nl-color-accent-soft);
+}
+
+/*
+ * A scale: the row of buttons, and under its two ends the character's words.
+ * The row is as wide as its buttons, which shrink in a narrow card; the words
+ * take the row's width without widening it.
+ */
+.scale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-space-1);
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.scaleButtons {
+  display: flex;
+  gap: var(--nl-space-1);
+}
+
+/* A width, not a flex basis: the row sizes itself to its buttons' widths. */
+.scale .scaleButtons > button {
+  flex: 0 1 auto;
+  width: var(--nl-size-control-md);
+  min-width: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.scale .scaleButtons[data-faces] > button {
+  width: var(--nl-size-touch-target);
+}
+
+.scale .scaleButtons[data-faces] > button svg {
+  width: var(--nl-size-icon-md);
+  height: var(--nl-size-icon-md);
+}
+
+.scaleEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--nl-space-2);
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  color: var(--nl-color-ink-tertiary);
+  font-size: var(--nl-type-caption-font-size);
+}
+
+.scaleEnds > span:last-child {
+  text-align: end;
+}
+
+/* Time's quick picks, and Pick a time… after them. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nl-space-2);
+}
+
+/* A box that a button opened, with its Answer: the user's own words, or the time picked. */
+.inline {
+  display: flex;
+  align-items: center;
+  gap: var(--nl-space-2);
+}
+
+.inline > input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Something else… and Skip, quiet under a form's own buttons; their text lines up with the card's. */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nl-space-1);
+  margin-inline-start: calc(-1 * var(--nl-space-3));
+}
+
+/* Confirm's "Don't ask me about this again". */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--nl-space-2);
+  align-self: flex-start;
+  color: var(--nl-color-ink-secondary);
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--nl-color-accent-fill);
+}
+
+/* Confirm's Show arguments, and the tool call it reveals. */
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--nl-space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--nl-color-ink-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.disclosure:hover {
+  color: var(--nl-color-ink-primary);
+}
+
+.disclosure svg {
+  width: var(--nl-size-icon-sm);
+  height: var(--nl-size-icon-sm);
+  transition: transform var(--nl-motion-duration-base) var(--nl-motion-easing-out);
+}
+
+.disclosure[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure svg {
+    transition: none;
+  }
+}
+
+.code {
+  margin: 0;
+  padding: var(--nl-space-3);
+  overflow: auto;
+  border-radius: var(--nl-radius-md);
+  background: var(--nl-color-surface-sunken);
+  font-family: var(--nl-type-code-font-family);
+  font-size: var(--nl-type-code-font-size);
+  line-height: var(--nl-type-code-line-height);
+}
+
+/* Several: each question under its label, apart from the one before it by a line. */
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-space-2);
+  min-width: 0;
+  padding-top: var(--nl-space-3);
+  border-top: var(--nl-border-width-hairline) solid var(--nl-color-line-subtle);
+}
+
+.partLabel {
+  margin: 0;
+  color: var(--nl-color-ink-tertiary);
+  font-size: var(--nl-type-caption-font-size);
+  font-weight: var(--nl-font-weight-medium);
+  line-height: var(--nl-type-caption-line-height);
+}
+
+.partText {
+  margin: 0;
+  color: var(--nl-color-ink-primary);
+}
+
+/* An answered Several: each label, and its answer or Skipped. */
+.partAnswers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--nl-space-1) var(--nl-space-3);
+  margin: var(--nl-space-1) 0 0;
+}
+
+.partAnswers > div {
+  display: contents;
+}
+
+.partAnswers dt {
+  color: var(--nl-color-ink-tertiary);
+}
+
+.partAnswers dd {
+  margin: 0;
+  color: var(--nl-color-ink-secondary);
+  font-weight: var(--nl-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.partAnswers dd[data-skipped] {
+  color: var(--nl-color-ink-tertiary);
+  font-weight: var(--nl-font-weight-regular);
 }

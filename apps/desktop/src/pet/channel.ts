@@ -1,18 +1,19 @@
 /**
  * How the main window tells the pet window what to show: the character's
  * cue (the state of the session open in the main window, UI design note,
- * section 6) and the pet settings, as Tauri events. The pet asks for the
- * current cue when it starts, since it may start after the main window sent
- * one. Whether the pet is shown goes through the app (src-tauri/src/pet.rs),
- * which tells both windows whenever it changes. The pet's and the tray's
- * menus are drawn in the menu window (src/menu, src-tauri/src/menu.rs),
- * which sends its requests on as events too. Outside the desktop app
- * nothing is sent and nothing arrives.
+ * section 6), a question that session waits on, and the pet settings, as
+ * Tauri events; the pet sends back what the user says or answers there.
+ * The pet asks for the current cue when it starts, since it may start after
+ * the main window sent one. Whether the pet is shown goes through the app
+ * (src-tauri/src/pet.rs), which tells both windows whenever it changes. The
+ * pet's and the tray's menus are drawn in the menu window (src/menu,
+ * src-tauri/src/menu.rs), which sends its requests on as events too.
+ * Outside the desktop app nothing is sent and nothing arrives.
  */
 
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
-import type { SessionKind } from "../conversation/model";
+import type { QuestionAnswer, QuestionRequest, SessionKind } from "../conversation/model";
 import type { SessionSummary } from "../conversation/source";
 import type { AvatarCue } from "../ui/Avatar";
 import type { PetPrefs } from "./look";
@@ -36,10 +37,11 @@ const SET_PREFS = "nl-pet-set-prefs";
 /** Sent by the menu window to the pet: play, as a double click does; open the input. */
 const PLAY = "nl-pet-play";
 const OPEN_INPUT = "nl-pet-open-input";
-/** Sent by the main window to the pet: its activity line. */
+/** Sent by the main window to the pet: its activity line and the question waiting. */
 const STATUS = "nl-pet-status";
-/** Sent by the pet to the main window: the user's words. */
+/** Sent by the pet to the main window: the user's words, a question's answer. */
 const PET_SEND = "nl-pet-send";
+const PET_ANSWER = "nl-pet-answer";
 /** What the pet's menu lists, sent by the main window to the menu window, which asks for it when it starts. */
 const MENU_STATE = "nl-menu-state";
 const MENU_READY = "nl-menu-ready";
@@ -89,9 +91,18 @@ export function answerPet(): () => void {
 export interface PetStatus {
   /** What the character is doing, while it works: a short line beside the pet. */
   activity: string | null;
+  /** The question the session the pet follows waits on (note, section 4.13): a small card beside the pet. */
+  question: PetQuestionStatus | null;
 }
 
-let lastStatus: PetStatus = { activity: null };
+/** A waiting question, with the session it waits in and the character who asks. */
+export interface PetQuestionStatus {
+  session: string;
+  name: string;
+  question: QuestionRequest;
+}
+
+let lastStatus: PetStatus = { activity: null, question: null };
 
 /** Main window: tells the pet what to show besides its cue. */
 export function publishStatus(status: PetStatus) {
@@ -118,6 +129,30 @@ export function followPetText(onSend: (text: string) => void): () => void {
   if (!isTauri()) return () => {};
   const stop = listen<string>(PET_SEND, (event) => onSend(event.payload));
   return () => void stop.then((unlisten) => unlisten());
+}
+
+/** A question's answer given beside the pet. */
+export interface PetAnswer {
+  session: string;
+  question: string;
+  answer: QuestionAnswer;
+}
+
+/** Pet window: answers the question `question` of session `session`. */
+export function answerFromPet(session: string, question: string, answer: QuestionAnswer) {
+  if (isTauri()) emitTo(MAIN, PET_ANSWER, { session, question, answer } satisfies PetAnswer).catch(() => {});
+}
+
+/** Main window: receives the answers given beside the pet. Returns the function that stops receiving. */
+export function followPetAnswers(onAnswer: (answer: PetAnswer) => void): () => void {
+  if (!isTauri()) return () => {};
+  const stop = listen<PetAnswer>(PET_ANSWER, (event) => onAnswer(event.payload));
+  return () => void stop.then((unlisten) => unlisten());
+}
+
+/** Pet window: opens session `id` in the main window and brings it to the front, as a question's Details asks. */
+export function openInMain(id: string) {
+  toMain(OPEN_SESSION, id);
 }
 
 /** Main window: resizes the pet to `scale` times its configured size (pet.rs). */

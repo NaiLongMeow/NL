@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FAKE_CACHE_MINUTES, FAKE_REPLY_DELAY_MS, createFakeSource } from "./fake";
+import { formatTime } from "./format";
 import { AUTO_MARGIN } from "./idleLimit";
+import { pendingQuestion, type QuestionAnswer, type QuestionRequest } from "./model";
 
 /** What Auto, the default, comes to for the fake's sessions. */
 const AUTO_IDLE = FAKE_CACHE_MINUTES - AUTO_MARGIN;
@@ -137,7 +139,7 @@ describe("createFakeSource", () => {
     source.send("photos", "Put them in 2026/Unknown");
     const blocks = source.conversation("photos")!.blocks;
     const question = blocks.find((block) => block.kind === "question");
-    expect(question?.kind === "question" && question.question.answer).toEqual({ choices: [], other: "Put them in 2026/Unknown" });
+    expect(question?.kind === "question" && question.question.answer).toEqual({ words: "Put them in 2026/Unknown" });
     expect(blocks.at(-1)).toMatchObject({ kind: "user", text: "Put them in 2026/Unknown" });
     expect(blocks.at(-1)).not.toMatchObject({ pending: true });
   });
@@ -280,8 +282,9 @@ describe("checkpoints and rewinding (note, sections 4.15 and 4.16)", () => {
     expect(source.conversation(source.branch("hike"))!.blocks).toEqual(booked);
     source.rewind("hike", "m3");
     expect(ids(source, "hike").slice(-2)).toEqual(["t5", "rewound-t5"]);
+    // The booking call's step began once the user said go ahead, with the memory and the working text.
     source.rewind("hike", "t5");
-    expect(ids(source, "hike").slice(-2)).toEqual(["rv-hike", "rewound-rv-hike"]);
+    expect(ids(source, "hike").slice(-2)).toEqual(["h-q", "rewound-h-q"]);
     source.restore("hike");
     expect(source.conversation("hike")!.blocks).toEqual(booked);
   });
@@ -320,5 +323,115 @@ describe("checkpoints and rewinding (note, sections 4.15 and 4.16)", () => {
     expect(source.list().find((item) => item.id === "presentation")?.title).toBe("The big day");
     source.rename("presentation", "   ");
     expect(source.conversation("presentation")!.title).toBe("The big day");
+  });
+});
+
+describe("questions in the scripted sessions (note, section 4.13)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const FORMS = ["choice", "confirm", "either", "scale", "several", "text", "time"];
+
+  /** Every live session's questions, with the session they are in. */
+  const questions = (source: SessionSource) =>
+    source.list().flatMap((item) =>
+      source.conversation(item.id)!.blocks.flatMap((block) => (block.kind === "question" ? [{ session: item.id, question: block.question }] : [])),
+    );
+
+  /** An answer given with the question's own controls: the second option, the last value, the first quick pick, and so on. */
+  const answerFor = (question: QuestionRequest): QuestionAnswer => {
+    switch (question.form) {
+      case "choice":
+        return { choices: [question.options[1]!.label] };
+      case "text":
+        return { text: "The walk by the lake" };
+      case "either":
+        return { either: question.choices[1] };
+      case "confirm":
+        return { confirm: "go", dontAskAgain: false };
+      case "scale":
+        return { scale: question.to };
+      case "time":
+        return { time: question.suggestions![0]!.value, zone: "Asia/Shanghai" };
+      case "several":
+        return { parts: question.questions.map(() => null) };
+    }
+  };
+
+  it("has every form waiting in one session and answered earlier in another, in both languages", () => {
+    for (const locale of ["en", "zh-CN"] as const) {
+      const all = questions(createFakeSource(locale));
+      const forms = (answered: boolean) => [...new Set(all.filter(({ question }) => !!question.answer === answered).map(({ question }) => question.form))].sort();
+      expect(forms(false), locale).toEqual(FORMS);
+      expect(forms(true), locale).toEqual(FORMS);
+      // A session waits on one question at most.
+      const waiting = all.filter(({ question }) => !question.answer).map(({ session }) => session);
+      expect(new Set(waiting).size, locale).toBe(waiting.length);
+    }
+  });
+
+  it("replies to each waiting question in the character's words, with what the user picked", () => {
+    for (const locale of ["en", "zh-CN"] as const) {
+      const source = createFakeSource(locale);
+      source.send("presentation", "Hello");
+      vi.advanceTimersByTime(FAKE_REPLY_DELAY_MS);
+      const lastMessage = (id: string) => source.conversation(id)!.blocks.filter((block) => block.kind === "message").at(-1);
+      const generic = lastMessage("presentation");
+
+      for (const { session, question } of questions(source).filter(({ question }) => !question.answer)) {
+        const given = answerFor(question);
+        source.answerQuestion(session, question.id, given);
+        expect(pendingQuestion(source.conversation(session)!), session).toBeUndefined();
+        vi.advanceTimersByTime(FAKE_REPLY_DELAY_MS);
+        const reply = lastMessage(session);
+        expect(reply?.kind === "message" && reply.text, session).not.toBe(generic?.kind === "message" && generic.text);
+        const said =
+          "choices" in given ? given.choices[0] : "either" in given ? given.either : "time" in given ? formatTime(given, locale) : undefined;
+        if (said) expect(reply?.kind === "message" && reply.text, session).toContain(said);
+      }
+    }
+  });
+
+  it("takes the user's words from the composer as the answer to a question of any form", () => {
+    const source = createFakeSource("en");
+    for (const { session, question } of questions(source).filter(({ question }) => !question.answer)) {
+      source.send(session, "Ask me again tomorrow");
+      const answered = source.conversation(session)!.blocks.find((block) => block.kind === "question" && block.question.id === question.id);
+      expect(answered?.kind === "question" && answered.question.answer, session).toEqual({ words: "Ask me again tomorrow" });
+    }
+  });
+
+  it("answers only the question a session waits on, so that a late answer from the pet or a notification changes nothing", () => {
+    const source = createFakeSource("en");
+    const before = source.conversation("cleanup");
+    source.answerQuestion("cleanup", "cl1", { choices: ["Everything"] });
+    source.answerQuestion("cleanup", "no-such-question", { skipped: true });
+    expect(source.conversation("cleanup")).toBe(before);
+
+    source.answerQuestion("cleanup", "cl2", { confirm: "not-now", dontAskAgain: false });
+    source.answerQuestion("cleanup", "cl2", { confirm: "go", dontAskAgain: true });
+    const cl2 = source.conversation("cleanup")!.blocks.find((block) => block.kind === "question" && block.question.id === "cl2");
+    expect(cl2?.kind === "question" && cl2.question.answer).toEqual({ confirm: "not-now", dontAskAgain: false });
+    vi.advanceTimersByTime(FAKE_REPLY_DELAY_MS);
+    expect(source.conversation("cleanup")!.blocks.filter((block) => block.kind === "message").map((block) => block.kind === "message" && block.text)).toEqual([
+      "All right, they stay in To delete for now.",
+    ]);
+  });
+
+  it("suggests reminder times from now, as dates and times with the offset of the user's zone", () => {
+    process.env.TZ = "Asia/Shanghai";
+    const suggested = (now: Date) => {
+      vi.setSystemTime(now);
+      const reminder = questions(createFakeSource("en")).find(({ question }) => question.id === "rm2")!.question;
+      return reminder.form === "time" ? reminder.suggestions?.map((suggestion) => suggestion.value) : [];
+    };
+    // A Tuesday: tonight, tomorrow at noon, and the coming Saturday.
+    expect(suggested(new Date(2026, 11, 8, 15, 0))).toEqual(["2026-12-08T21:00+08:00", "2026-12-09T12:30+08:00", "2026-12-12T10:00+08:00"]);
+    // On a Saturday, the Saturday a week ahead.
+    expect(suggested(new Date(2026, 11, 12, 9, 0))).toEqual(["2026-12-12T21:00+08:00", "2026-12-13T12:30+08:00", "2026-12-19T10:00+08:00"]);
   });
 });

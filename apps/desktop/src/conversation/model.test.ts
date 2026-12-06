@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   characterState,
   countByStatus,
+  localDateTime,
   pendingQuestion,
   shownBlocks,
   startsGroup,
+  timeZone,
   toolDisplayName,
+  withOffset,
   type Block,
   type Conversation,
   type DispatchedTask,
@@ -58,7 +61,7 @@ describe("shownBlocks", () => {
     { kind: "remembered", id: "r", text: "likes tea" },
     { kind: "dispatch", id: "d", tasks: [] },
     { kind: "received", id: "rv", text: "do this", from: { id: "other", title: "Other" } },
-    { kind: "question", id: "q", question: { id: "q1", text: "Which one?", options: [{ label: "This" }] } },
+    { kind: "question", id: "q", question: { id: "q1", form: "choice", text: "Which one?", options: [{ label: "This" }] } },
     { kind: "notice", id: "n", text: "digest" },
     { kind: "summarized", id: "s" },
     { kind: "archived", id: "a", reason: "idle", idleMinutes: 30 },
@@ -128,7 +131,7 @@ describe("characterState", () => {
     blocks: [],
     contextUsed: 0,
   };
-  const question: Block = { kind: "question", id: "qu", question: { id: "q1", text: "Which?", options: [{ label: "A" }] } };
+  const question: Block = { kind: "question", id: "qu", question: { id: "q1", form: "choice", text: "Which?", options: [{ label: "A" }] } };
 
   it("puts a question first, then an offline device, then a running turn", () => {
     const working = { ...base, activity: { text: "Working" } };
@@ -140,11 +143,33 @@ describe("characterState", () => {
 
   it("stops waiting once the question is answered, and an archived session is idle", () => {
     const answered: Block[] = [
-      { kind: "question", id: "qu", question: { id: "q1", text: "Which?", options: [{ label: "A" }], answer: { skipped: true } } },
+      { kind: "question", id: "qu", question: { id: "q1", form: "choice", text: "Which?", options: [{ label: "A" }], answer: { skipped: true } } },
     ];
     expect(characterState({ ...base, blocks: answered })).toBe("idle");
     expect(pendingQuestion({ ...base, blocks: answered })).toBeUndefined();
     expect(pendingQuestion({ ...base, blocks: [question] })?.id).toBe("q1");
     expect(characterState({ ...base, archived: true, blocks: [question] })).toBe("idle");
+  });
+});
+
+describe("time answers", () => {
+  it("add to a local date and time the offset the user's zone has on that day", () => {
+    process.env.TZ = "America/New_York";
+    expect(timeZone()).toBe("America/New_York");
+    // New York moves its clocks forward on 8 March 2026.
+    expect(withOffset("2026-03-07T21:00")).toBe("2026-03-07T21:00-05:00");
+    expect(withOffset("2026-03-09T21:00")).toBe("2026-03-09T21:00-04:00");
+    process.env.TZ = "Asia/Kolkata";
+    expect(withOffset("2026-12-08T21:00")).toBe("2026-12-08T21:00+05:30");
+    process.env.TZ = "America/St_Johns";
+    expect(withOffset("2026-12-08T21:00")).toBe("2026-12-08T21:00-03:30");
+    process.env.TZ = "UTC";
+    expect(withOffset("2026-12-08T21:00")).toBe("2026-12-08T21:00+00:00");
+  });
+
+  it("write a date as a local date and time, as a date and time field gives it", () => {
+    process.env.TZ = "Asia/Shanghai";
+    expect(localDateTime(new Date(2026, 0, 9, 7, 5))).toBe("2026-01-09T07:05");
+    expect(localDateTime(new Date("2026-12-08T13:00Z"))).toBe("2026-12-08T21:00");
   });
 });

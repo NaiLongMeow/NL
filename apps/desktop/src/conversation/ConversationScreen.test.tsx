@@ -5,7 +5,6 @@ import { useState, useSyncExternalStore } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "../i18n/I18n";
 import { en } from "../i18n/messages";
-import { QuestionCard } from "./Cards";
 import { ConversationScreen } from "./ConversationScreen";
 import { createFakeSource } from "./fake";
 import { Header } from "./Header";
@@ -161,31 +160,6 @@ describe("ConversationScreen", () => {
     const carried = onOpenSession.mock.calls[0]![0] as string;
     expect(source.conversation(carried)?.title).toBe("Birthday gift ideas");
     expect(source.conversation(carried)?.archived).toBeFalsy();
-  });
-});
-
-describe("QuestionCard", () => {
-  it("lets the user pick several options and add their own words when the question allows it", async () => {
-    const user = userEvent.setup();
-    const onAnswer = vi.fn();
-    render(
-      <I18nProvider initial="en">
-        <QuestionCard
-          character="Dafeiyu"
-          question={{ id: "q", text: "Which snacks?", multiple: true, options: [{ label: "Crisps" }, { label: "Fruit" }, { label: "Nuts" }] }}
-          onAnswer={onAnswer}
-        />
-      </I18nProvider>,
-    );
-    expect(screen.getByText(en.question.pickAny)).toBeTruthy();
-    await user.click(screen.getByRole("checkbox", { name: "Fruit" }));
-    await user.click(screen.getByRole("checkbox", { name: "Crisps" }));
-    await user.click(screen.getByRole("checkbox", { name: "Fruit" }));
-    await user.click(screen.getByRole("checkbox", { name: "Nuts" }));
-    await user.click(screen.getByRole("checkbox", { name: en.question.other }));
-    await user.type(screen.getByRole("textbox", { name: en.question.otherPlaceholder }), "Tea");
-    await user.click(screen.getByRole("button", { name: en.question.answer }));
-    expect(onAnswer).toHaveBeenCalledWith({ choices: ["Crisps", "Nuts"], other: "Tea" });
   });
 });
 

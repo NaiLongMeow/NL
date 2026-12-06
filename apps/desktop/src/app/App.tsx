@@ -6,9 +6,11 @@
  * Stage 1 runs on the scripted fake source. The appearance, the interface
  * language, the idle time, notifications, and the pet's settings are real
  * settings, kept on this device. The pet window shows the character in the
- * state of the session open here (pet/channel.ts), and the character's
- * messages that arrive while this window is not in front show beside the
- * pet or as system notifications (background.ts).
+ * state of the session open here (pet/channel.ts), with the question it
+ * waits on, which the pet can answer; and the character's messages and
+ * questions that arrive while this window is not in front show beside the
+ * pet or as system notifications (background.ts), where a question's
+ * buttons answer it too.
  *
  * A session's actions (UI design note, section 4.15) are the same in its
  * row in the sidebar, its entry in the archive, and the header's menu
@@ -22,7 +24,8 @@ import { loadAvatars, openAvatarsFolder, openRuntimeFolder, type AvatarList } fr
 import { ConversationScreen } from "../conversation/ConversationScreen";
 import { createFakeSource } from "../conversation/fake";
 import { Header } from "../conversation/Header";
-import { characterState, type SessionKind, type ToolCall, type View } from "../conversation/model";
+import { questionLine } from "../conversation/format";
+import { characterState, pendingQuestion, type SessionKind, type ToolCall, type View } from "../conversation/model";
 import { SessionSettings } from "../conversation/SessionSettings";
 import { sessionMenu } from "../conversation/sessionMenu";
 import { DetailPanel } from "../detail/DetailPanel";
@@ -33,8 +36,10 @@ import {
   clickThrough,
   followMenu,
   followPet,
+  followPetAnswers,
   followPetText,
   menuActions,
+  openMainWindow,
   petSay,
   publishCue,
   publishMenuState,
@@ -46,8 +51,8 @@ import {
 import { loadPrefs, savePrefs, type MorePrefs } from "../settings/prefs";
 import { autostartEnabled, setAutostart } from "./native";
 import { isQuiet } from "./quiet";
-import { deliveryFor, watchMessages } from "./background";
-import { loadNotify, notify, saveNotify } from "./notify";
+import { deliveryFor, questionDelivery, watchMessages, watchQuestions } from "./background";
+import { actionAnswer, followQuestionActions, loadNotify, notify, notifyQuestion, saveNotify, type QuestionAction } from "./notify";
 import { PET_SCALES, loadPetPrefs, savePetPrefs, type PetPrefs } from "../pet/look";
 import { parseIdleLimit, type IdleLimit } from "../conversation/idleLimit";
 import { SettingsScreen } from "../settings/SettingsScreen";
@@ -187,9 +192,44 @@ function MainWindow() {
   const petCue = conversation ? characterState(conversation) : "idle";
   useEffect(() => publishCue(petCue), [petCue]);
 
-  // The pet shows an activity line while the session it follows is working (note, section 6).
+  // Beside the pet: an activity line while the session it follows is working,
+  // and the question that session waits on (note, sections 4.13 and 6).
   const petActivity = petCue === "working" ? (conversation?.activity?.text ?? null) : null;
-  useEffect(() => publishStatus({ activity: petActivity }), [petActivity]);
+  const waiting = conversation && petCue === "question" ? pendingQuestion(conversation) : undefined;
+  const petQuestion = useMemo(
+    () => (conversation && waiting ? { session: conversation.id, name: conversation.character.name, question: waiting } : null),
+    [conversation?.id, conversation?.character.name, waiting],
+  );
+  useEffect(() => publishStatus({ activity: petActivity, question: petQuestion }), [petActivity, petQuestion]);
+
+  // A question that starts waiting while this window is not in front is
+  // announced as a message is, beside the pet or as a notification, unless
+  // it is in the session the pet follows, whose question the pet shows.
+  const followed = useRef(selected);
+  followed.current = selected;
+  useEffect(
+    () =>
+      watchQuestions(source, ({ session, question }) => {
+        const { quietHours, ...state } = delivery.current;
+        const where = questionDelivery({
+          focused: document.hasFocus(),
+          quiet: isQuiet(new Date(), quietHours),
+          followed: session === followed.current,
+          ...state,
+        });
+        const name = source.conversation(session)?.character.name ?? t.app.name;
+        if (where === "pet") petSay(`${session}/${question.id}`, questionLine(question, name, t));
+        if (where === "notification") void notifyQuestion(session, name, question, t);
+      }),
+    [source],
+  );
+
+  // What is answered beside the pet, or with a notification's buttons, goes
+  // to the question's session, which takes it only while the question still
+  // waits (source.ts): it may have been answered here since.
+  useEffect(() => followPetAnswers(({ session, question, answer }) => source.answerQuestion(session, question, answer)), [source]);
+  const questionAction = useRef<(action: QuestionAction) => void>(() => {});
+  useEffect(() => followQuestionActions((action) => questionAction.current(action)), []);
 
   // What is said to the pet goes to this device's most recently active
   // session, or a new device session, which this window then shows too, so
@@ -255,6 +295,13 @@ function MainWindow() {
     const id = mine?.id ?? source.start("device");
     source.send(id, text);
     openSession(id);
+  };
+  questionAction.current = (action) => {
+    const asking = source.conversation(action.session);
+    const answer = actionAnswer(asking && pendingQuestion(asking), action, t);
+    if (answer) return source.answerQuestion(action.session, action.question, answer);
+    openSession(action.session);
+    openMainWindow();
   };
 
   const menuFor = (id: string) => sessionMenu(source, t, id, { open: openSession, settings: setSettingsFor });

@@ -16,7 +16,12 @@
  * bounces with a happy face.
  *
  * A message the character sends while the main window is not in front
- * shows in a bubble above it (PetBubble, app/background.ts).
+ * shows in a bubble above it (PetBubble, app/background.ts). A question the
+ * followed session waits on shows above it as a small card (PetQuestion),
+ * which answers the forms it can show; while it waits, what the pet's input
+ * sends is the answer, in the user's own words (UI design note, section
+ * 4.13). The input, the question, a bubble, and the activity line share the
+ * place above the character, in that order of precedence.
  *
  * When a Live2D or code avatar cannot load (no WebGL, a broken model, a page
  * that never says it is ready), the pet falls back to the same avatar's
@@ -30,10 +35,21 @@ import { avatarFileUrl, checkAvatar, loadAvatars, runtimeFileUrl, type AvatarLis
 import { shouldStartDrag, type Point } from "../drag";
 import { useI18n } from "../i18n/I18n";
 import { Avatar, type AvatarCue } from "../ui/Avatar";
-import { followPlay, followStatus, openMainWindow, openPetMenu, sendPetText, subscribePet, type PetMessage, type PetStatus } from "./channel";
+import {
+  answerFromPet,
+  followPlay,
+  followStatus,
+  openInMain,
+  openMainWindow,
+  openPetMenu,
+  sendPetText,
+  subscribePet,
+  type PetMessage,
+  type PetStatus,
+} from "./channel";
 import { chooseLook, loadPetPrefs, lookId, type Look } from "./look";
 import { PetBubble } from "./PetBubble";
-import { PetActivity, PetInput } from "./PetPanels";
+import { PetActivity, PetInput, PetQuestion } from "./PetPanels";
 import styles from "./PetWindow.module.css";
 
 /** The ball's share of the window's shorter side. */
@@ -55,7 +71,7 @@ export function PetWindow() {
   const [size, setSize] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState<PetMessage | null>(null);
-  const [status, setStatus] = useState<PetStatus>({ activity: null });
+  const [status, setStatus] = useState<PetStatus>({ activity: null, question: null });
   const [inputOpen, setInputOpen] = useState(false);
   /** A click waits this long to see whether it is the first of a double click, which plays instead. */
   const clickTimer = useRef<number | undefined>(undefined);
@@ -83,6 +99,7 @@ export function PetWindow() {
   }, []);
 
   const avatars = useMemo(() => list?.avatars.map(checkAvatar) ?? [], [list]);
+  const waiting = status.question;
   const live2d = list?.live2d ?? "no-runtime";
   const look = chooseLook(prefs, avatars, live2d, failed);
 
@@ -166,7 +183,24 @@ export function PetWindow() {
         <PackView key={lookId(look)} look={look} cue={cue} view={view} onFail={(id) => setFailed((before) => new Set(before).add(id))} />
       )}
       {inputOpen ? (
-        <PetInput onSend={sendPetText} onClose={() => setInputOpen(false)} />
+        <PetInput
+          placeholder={waiting ? t.composer.answerPlaceholder(waiting.name) : undefined}
+          onSend={(text) => {
+            if (!waiting) return sendPetText(text);
+            // A Text question's answer is what its box would have held; any other form takes the words as the user's own.
+            answerFromPet(waiting.session, waiting.question.id, waiting.question.form === "text" ? { text } : { words: text });
+          }}
+          onClose={() => setInputOpen(false)}
+        />
+      ) : waiting ? (
+        <PetQuestion
+          key={`${waiting.session}/${waiting.question.id}`}
+          name={waiting.name}
+          question={waiting.question}
+          onAnswer={(answer) => answerFromPet(waiting.session, waiting.question.id, answer)}
+          onInput={() => setInputOpen(true)}
+          onDetails={() => openInMain(waiting.session)}
+        />
       ) : message ? (
         <PetBubble
           key={message.id}

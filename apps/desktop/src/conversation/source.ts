@@ -81,7 +81,10 @@ export interface SessionSource {
   stop(id: string): void;
   /**
    * Answers the character's question, or skips it (note, section 4.13).
-   * A message sent while a question waits answers it too (`send`).
+   * A message sent while a question waits answers it too (`send`). Only the
+   * question the session waits on takes an answer: one answered since, as
+   * when the pet or a notification answers after the window did, keeps the
+   * answer it has.
    */
   answerQuestion(id: string, questionId: string, answer: QuestionAnswer): void;
   /** Lets other sessions dispatch tasks to this one, or stops them (note, section 4.10). */
