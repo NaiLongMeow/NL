@@ -1,17 +1,17 @@
 ---
 name: reference-designs
-description: Recall before designing the gateway or the harness, or when deciding whether to borrow a design or code from another project.
+description: Recall before designing the gateway or harness or deciding what to borrow from another project.
 metadata:
   type: reference
   scope: Design of nl-gateway and nl-node
   status: active
-  last_verified: 2026-11-16
+  last_verified: 2026-12-03
 ---
 
-The user named the projects to learn from. For the gateway: sub2api and other well-made API gateways. For the harness: the good parts of other agent harnesses; Claude Code, Codex, and pi are cloned for reading under the gitignored `.ref/`. Prompt design learns from Claude's, Claude Code's prompts in particular: prompts are written in English, and the system prompt states the language to reply in. Everything in NL is nevertheless written in Rust: take designs, not code.
+Use sub2api as the primary gateway reference and New API for a second comparison. Ory Kratos is a supplementary reference for session and recovery mechanics. The inspected revisions and what each informed are in the [gateway trust design](../../docs/design/0002-gateway-trust-and-admin.md#1-what-to-learn-from-the-references), approved by the user on 2026-12-05. For the harness, the user named Claude Code, Codex, and pi as useful examples. Prompt design learns from Claude Code's prompts; NL's prompts are English and the system prompt states the reply language.
 
-**Evidence:** User statement in conversation, 2026-11-16. The user said not to read the reference code yet, so the agent has not examined sub2api or decided what to borrow.
+**How to apply:** Keep source checkouts in gitignored `.ref/` for reading. Learn patterns, not application code: NL's gateway and harness implementations are Rust. Check the license before reusing anything beyond a design idea (E8 in [[architecture-invariants]]).
 
-**How to apply:** Read the reference when writing the design note of the stage it concerns (the gateway for Stage 2, the harness for Stage 3), and say in the note what was borrowed and why. Check a project's license before reusing anything beyond ideas (E8 in [[architecture-invariants]]).
+**Evidence:** User direction on 2026-11-16 and the request on 2026-12-03 to clone sub2api, New API, and similar projects to `.ref/`; the gateway proposal cites the inspected sources.
 
-**Recheck when:** A design note has examined a reference, or the user names other references.
+**Recheck when:** The user changes the references or a design depends on behavior at a different revision.
