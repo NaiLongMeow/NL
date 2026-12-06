@@ -9,7 +9,7 @@
  * without changing the screens.
  */
 
-import type { IdleLimit } from "./idleLimit";
+import type { AutoArchiveConfig, IdleLimit } from "./idleLimit";
 import type { Conversation, QuestionAnswer, Quote, SessionKind, SessionLink } from "./model";
 
 /** A device of the account, as the sidebar groups sessions by it (note, section 5). */
@@ -119,8 +119,9 @@ export interface SessionSource {
   restore(id: string): void;
   /**
    * How long an idle session waits before it archives itself (note, section
-   * 4.11). The source resolves Auto for each session from how long its
-   * provider's prompt cache lasts (idleLimit.ts).
+   * 4.11; 0003, sections 4.6 and 4.7). The source resolves Auto for each
+   * session from its unmarked tail length, the archiving threshold, and the
+   * configured cache lifetime (idleLimit.ts).
    */
-  setIdleLimit(limit: IdleLimit): void;
+  setIdleLimit(limit: IdleLimit, config?: AutoArchiveConfig): void;
 }

@@ -16,7 +16,19 @@ import { THEME_NAMES, type Appearance, type ModeChoice } from "../app/appearance
 import type { CustomThemes } from "../app/native";
 import { avatarFileUrl, checkAvatar, type AvatarList, type AvatarProblem } from "../avatars/avatars";
 import { formatSpan } from "../conversation/format";
-import { IDLE_LIMITS, parseIdleLimit, type IdleLimit } from "../conversation/idleLimit";
+import {
+  ARCHIVE_THRESHOLDS,
+  CACHE_LIFETIMES,
+  CONTEXT_LENGTHS,
+  IDLE_LIMITS,
+  clampArchiveThreshold,
+  formatTokens,
+  parseArchiveThreshold,
+  parseCacheLifetime,
+  parseContextLength,
+  parseIdleLimit,
+  type IdleLimit,
+} from "../conversation/idleLimit";
 import { useI18n } from "../i18n/I18n";
 import { LOCALE_NAMES, type Locale } from "../i18n/messages";
 import { canShowLive2D, type PetMode, type PetPrefs } from "../pet/look";
@@ -161,6 +173,11 @@ export function SettingsScreen({
   ];
   const localeOptions = (Object.keys(LOCALE_NAMES) as Locale[]).map((option) => [option, LOCALE_NAMES[option]] as const);
   const idleOptions = IDLE_LIMITS.map((limit) => [String(limit), limit === "auto" ? t.settings.idleAuto : formatSpan(limit, t)] as const);
+  const contextOptions = CONTEXT_LENGTHS.map((tokens) => [String(tokens), formatTokens(tokens)] as const);
+  const thresholdOptions = ARCHIVE_THRESHOLDS.filter((tokens) => tokens <= prefs.contextLength).map(
+    (tokens) => [String(tokens), formatTokens(tokens)] as const,
+  );
+  const cacheOptions = CACHE_LIFETIMES.map((minutes) => [String(minutes), formatSpan(minutes, t)] as const);
 
   return (
     <main className={styles.screen} aria-label={t.settings.title}>
@@ -268,6 +285,36 @@ export function SettingsScreen({
             onChange={(next) => onIdleLimit(parseIdleLimit(next))}
           />
           <p className={styles.hint}>{t.settings.idleHint}</p>
+          <h3 className={styles.label}>{more.contextLength}</h3>
+          <Choice
+            label={more.contextLength}
+            value={String(prefs.contextLength)}
+            options={contextOptions}
+            onChange={(next) => {
+              const contextLength = parseContextLength(next);
+              const archiveThreshold = clampArchiveThreshold(prefs.archiveThreshold, contextLength);
+              onPrefs({ ...prefs, contextLength, archiveThreshold });
+            }}
+          />
+          <p className={styles.hint}>{more.contextLengthHint}</p>
+          <h3 className={styles.label}>{more.archiveThreshold}</h3>
+          <Choice
+            label={more.archiveThreshold}
+            value={String(prefs.archiveThreshold)}
+            options={thresholdOptions}
+            onChange={(next) =>
+              onPrefs({ ...prefs, archiveThreshold: parseArchiveThreshold(next, prefs.contextLength) })
+            }
+          />
+          <p className={styles.hint}>{more.archiveThresholdHint}</p>
+          <h3 className={styles.label}>{more.cacheLifetime}</h3>
+          <Choice
+            label={more.cacheLifetime}
+            value={String(prefs.cacheLifetimeMinutes)}
+            options={cacheOptions}
+            onChange={(next) => onPrefs({ ...prefs, cacheLifetimeMinutes: parseCacheLifetime(next) })}
+          />
+          <p className={styles.hint}>{more.cacheLifetimeHint}</p>
           <h3 className={styles.label}>{more.whileWorking}</h3>
           <Choice
             label={more.whileWorking}

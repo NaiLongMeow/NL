@@ -18,4 +18,13 @@ describe("the settings kept together", () => {
     savePrefs(prefs, storage);
     expect(loadPrefs(storage)).toEqual(prefs);
   });
+
+  it("clamps a stored archiving threshold to the stored context length", () => {
+    const parsed = parsePrefs(
+      JSON.stringify({ contextLength: 256_000, archiveThreshold: 512_000, cacheLifetimeMinutes: 24 * 60 }),
+    );
+    expect(parsed.contextLength).toBe(256_000);
+    expect(parsed.archiveThreshold).toBe(256_000);
+    expect(parsed.cacheLifetimeMinutes).toBe(24 * 60);
+  });
 });

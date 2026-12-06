@@ -80,9 +80,12 @@ describe("Sidebar", () => {
   });
 
   it("gives each session one status line, with the archive countdown when idle and where a task came from", () => {
-    renderSidebar();
+    const source = createFakeSource("en");
+    source.setIdleLimit("auto", { cacheLifetimeMinutes: 60 });
+    renderSidebar(source);
     const row = (title: string) => screen.getByRole("button", { name: new RegExp(`^${title}`) });
-    expect(row("Errands this week").textContent).toContain(en.sidebar.idle("51 min"));
+    // Short unmarked tail (48K <= 128K) waits 3 days; long tail (180K > 128K) archives 5 min before cache expires.
+    expect(row("Errands this week").textContent).toContain(en.sidebar.idle("3 days"));
     expect(row("Weekend hike").textContent).toContain(en.sidebar.idle("55 min"));
     expect(row("Sorting photos").textContent).toContain(en.sidebar.question);
     expect(row("Message Mia").textContent).toContain(en.sidebar.waitingForDevice);

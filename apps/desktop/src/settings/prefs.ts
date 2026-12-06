@@ -10,6 +10,14 @@
  * microphone and voice replies (the voice track).
  */
 
+import {
+  DEFAULT_ARCHIVE_THRESHOLD,
+  DEFAULT_CACHE_LIFETIME,
+  DEFAULT_CONTEXT_LENGTH,
+  parseArchiveThreshold,
+  parseCacheLifetime,
+  parseContextLength,
+} from "../conversation/idleLimit";
 import type { View } from "../conversation/model";
 import type { Locale } from "../i18n/messages";
 
@@ -36,6 +44,12 @@ export interface MorePrefs {
   voiceReplies: boolean;
   /** Minutes between break reminders, or off. */
   breaks: "off" | "60" | "120";
+  /** Maximum session context length in tokens (0003, section 4.7). */
+  contextLength: number;
+  /** Unmarked tail length in tokens above which Auto archives before cache expiry (0003, section 4.6). */
+  archiveThreshold: number;
+  /** User-configured prompt cache lifetime in minutes (0003, section 4.7). */
+  cacheLifetimeMinutes: number;
 }
 
 export const PREFS_KEY = "nl.settings";
@@ -50,6 +64,9 @@ export const DEFAULT_PREFS: MorePrefs = {
   microphone: "default",
   voiceReplies: true,
   breaks: "off",
+  contextLength: DEFAULT_CONTEXT_LENGTH,
+  archiveThreshold: DEFAULT_ARCHIVE_THRESHOLD,
+  cacheLifetimeMinutes: DEFAULT_CACHE_LIFETIME,
 };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -69,6 +86,7 @@ export function parsePrefs(raw: string | null | undefined): MorePrefs {
   const hours = (value.quietHours ?? {}) as Record<string, unknown>;
   const time = (field: unknown, fallback: string) => (typeof field === "string" && TIME.test(field) ? field : fallback);
   const defaults = DEFAULT_PREFS;
+  const contextLength = parseContextLength(value.contextLength);
   return {
     replyLanguage: pick(value.replyLanguage, ["interface", "en", "zh-CN"] as const, defaults.replyLanguage),
     defaultView: pick(value.defaultView, ["full", "chat"] as const, defaults.defaultView),
@@ -83,6 +101,9 @@ export function parsePrefs(raw: string | null | undefined): MorePrefs {
     microphone: typeof value.microphone === "string" && value.microphone ? value.microphone : defaults.microphone,
     voiceReplies: flag(value.voiceReplies, defaults.voiceReplies),
     breaks: pick(value.breaks, ["off", "60", "120"] as const, defaults.breaks),
+    contextLength,
+    archiveThreshold: parseArchiveThreshold(value.archiveThreshold, contextLength),
+    cacheLifetimeMinutes: parseCacheLifetime(value.cacheLifetimeMinutes),
   };
 }
 

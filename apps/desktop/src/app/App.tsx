@@ -148,7 +148,14 @@ function MainWindow() {
     void syncCaption(document.documentElement, mode);
   }, [customCss, appearance.theme, mode]);
 
-  useEffect(() => source.setIdleLimit(idleLimit), [source, idleLimit]);
+  useEffect(
+    () =>
+      source.setIdleLimit(idleLimit, {
+        cacheLifetimeMinutes: prefs.cacheLifetimeMinutes,
+        archiveThreshold: prefs.archiveThreshold,
+      }),
+    [source, idleLimit, prefs.cacheLifetimeMinutes, prefs.archiveThreshold],
+  );
 
   // The pet shows the character in the state of the session open here.
   useEffect(() => answerPet(), []);

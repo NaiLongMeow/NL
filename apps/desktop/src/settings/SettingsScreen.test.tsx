@@ -154,6 +154,28 @@ describe("SettingsScreen", () => {
     await user.click(within(limits).getByRole("radio", { name: "3 days" }));
     expect(onIdleLimit).toHaveBeenLastCalledWith(3 * 24 * 60);
   });
+
+  it("sets context length, archiving threshold (clamped to context length), and cache lifetime", async () => {
+    const user = userEvent.setup();
+    render(<Settings />);
+    const contextGroup = screen.getByRole("radiogroup", { name: en.settings.more.contextLength });
+    const thresholdGroup = screen.getByRole("radiogroup", { name: en.settings.more.archiveThreshold });
+    const cacheGroup = screen.getByRole("radiogroup", { name: en.settings.more.cacheLifetime });
+
+    expect(within(contextGroup).getByRole("radio", { name: "1M" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(thresholdGroup).getByRole("radio", { name: "128K" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(cacheGroup).getByRole("radio", { name: "3 days" }).getAttribute("aria-checked")).toBe("true");
+
+    // Pick 512K threshold, then lower context length to 256K: threshold clamps to 256K.
+    await user.click(within(thresholdGroup).getByRole("radio", { name: "512K" }));
+    expect(within(thresholdGroup).getByRole("radio", { name: "512K" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(within(contextGroup).getByRole("radio", { name: "256K" }));
+    expect(within(thresholdGroup).queryByRole("radio", { name: "512K" })).toBeNull();
+    expect(within(thresholdGroup).getByRole("radio", { name: "256K" }).getAttribute("aria-checked")).toBe("true");
+
+    await user.click(within(cacheGroup).getByRole("radio", { name: "24 hours" }));
+    expect(within(cacheGroup).getByRole("radio", { name: "24 hours" }).getAttribute("aria-checked")).toBe("true");
+  });
 });
 
 /** A listed pack whose manifest is `manifest`, with the files it names. */

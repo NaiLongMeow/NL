@@ -39,7 +39,14 @@ import {
   viewOf,
   type SessionRecord,
 } from "./record";
-import { DEFAULT_IDLE_LIMIT, resolveIdleLimit, type IdleLimit } from "./idleLimit";
+import {
+  DEFAULT_ARCHIVE_THRESHOLD,
+  DEFAULT_CACHE_LIFETIME,
+  DEFAULT_IDLE_LIMIT,
+  resolveIdleLimit,
+  type AutoArchiveConfig,
+  type IdleLimit,
+} from "./idleLimit";
 import type { ArchivedSession, Device, SessionSource, SessionStatus, SessionSummary } from "./source";
 
 /** Texts of the fake data, which plays the part of model output and of names the user chose. */
@@ -276,8 +283,8 @@ const text = {
 
 type Texts = (typeof text)["en"];
 
-/** How long the fake's sessions' prompt cache lasts, in minutes, for resolving Auto (idleLimit.ts). */
-export const FAKE_CACHE_MINUTES = 60;
+/** Default prompt cache lifetime in minutes for resolving Auto (0003, section 4.7). */
+export const FAKE_CACHE_MINUTES = DEFAULT_CACHE_LIFETIME;
 
 /** How long the fake "thinks" before a canned reply. */
 export const FAKE_REPLY_DELAY_MS = 1500;
@@ -303,6 +310,8 @@ interface Scripted {
   deviceId?: string;
   /** Minutes the session has been idle so far, for its archive countdown. */
   idleFor: number;
+  /** Unmarked tail length in tokens, used by Auto archiving (0003, section 4.6). */
+  unmarkedTailTokens?: number;
   /** Blocks that share a step, such as a response with its tool calls; every other block is a step of its own. */
   steps?: string[][];
 }
@@ -324,6 +333,8 @@ interface Live {
   deviceId?: string;
   /** Minutes the session has been idle so far, for its archive countdown. */
   idleFor: number;
+  /** Unmarked tail length in tokens, used by Auto archiving (0003, section 4.6). */
+  unmarkedTailTokens: number;
   /** The canned reply on its way, which stopping and rewinding cancel. */
   reply?: ReturnType<typeof setTimeout>;
   /** What the screens read: rebuilt, as a new object, whenever the session changes. */
@@ -476,6 +487,7 @@ function scripted(t: Texts): Scripted[] {
   return [
     {
       idleFor: 4,
+      unmarkedTailTokens: 48_000,
       steps: [
         ["e-th", "e-w", "e-d"],
         ["e-m1", "e-m2"],
@@ -544,6 +556,7 @@ function scripted(t: Texts): Scripted[] {
     {
       deviceId: "laptop",
       idleFor: 0,
+      unmarkedTailTokens: 180_000,
       // One response searched and read three things at once; the next sent two messages.
       // The booking call shares a step with its working text; its result is reported in the next step.
       steps: [
@@ -602,6 +615,7 @@ function scripted(t: Texts): Scripted[] {
     {
       deviceId: "laptop",
       idleFor: 18,
+      unmarkedTailTokens: 160_000,
       conversation: session(
         {
           id: "presentation",
@@ -769,7 +783,12 @@ function archivedConversation(t: Texts, item: ArchivedSession, idleLimit: number
   );
 }
 
-function statusOf(live: Live, idleLimit: number): SessionStatus {
+function statusOf(
+  live: Live,
+  limit: IdleLimit,
+  cacheMinutes: number,
+  archiveThreshold: number,
+): SessionStatus {
   const { conversation } = live;
   const state = characterState(conversation);
   switch (state) {
@@ -778,8 +797,13 @@ function statusOf(live: Live, idleLimit: number): SessionStatus {
       return { kind: state };
     case "working":
       return { kind: "working", text: conversation.activity?.text ?? "" };
-    case "idle":
-      return { kind: "idle", archivesInMinutes: Math.max(1, idleLimit - live.idleFor) };
+    case "idle": {
+      const resolved = resolveIdleLimit(limit, cacheMinutes, {
+        unmarkedTailTokens: live.unmarkedTailTokens,
+        archiveThreshold,
+      });
+      return { kind: "idle", archivesInMinutes: Math.max(1, resolved - live.idleFor) };
+    }
   }
 }
 
@@ -796,8 +820,9 @@ export function createFakeSource(locale: Locale): SessionSource {
   const live = new Map<string, Live>();
   let archive = archived(t);
   const ended = new Map<string, Conversation>();
-  // Every fake session uses the same provider, so one resolved idle time serves them all.
-  let idleLimit = resolveIdleLimit(DEFAULT_IDLE_LIMIT, FAKE_CACHE_MINUTES);
+  let idleSetting: IdleLimit = DEFAULT_IDLE_LIMIT;
+  let cacheLifetimeMinutes = FAKE_CACHE_MINUTES;
+  let archiveThreshold = DEFAULT_ARCHIVE_THRESHOLD;
   const listeners = new Set<() => void>();
   let counter = 0;
   const nextId = (prefix: string) => `${prefix}-${++counter}`;
@@ -814,6 +839,7 @@ export function createFakeSource(locale: Locale): SessionSource {
       folded: new Map(),
       deviceId: extra.deviceId,
       idleFor: extra.idleFor,
+      unmarkedTailTokens: extra.unmarkedTailTokens ?? 0,
       conversation,
     };
     item.conversation = snapshot(item);
@@ -827,7 +853,7 @@ export function createFakeSource(locale: Locale): SessionSource {
       title: item.meta.title,
       kind: item.meta.kind,
       deviceId: item.deviceId,
-      status: statusOf(item, idleLimit),
+      status: statusOf(item, idleSetting, cacheLifetimeMinutes, archiveThreshold),
       acceptsTasks: item.meta.acceptsTasks,
       from: item.meta.from,
     }));
@@ -896,11 +922,12 @@ export function createFakeSource(locale: Locale): SessionSource {
       if (closed) return closed;
       const entry = archive.find((candidate) => candidate.id === id);
       if (!entry) return undefined;
-      // Built once per entry and idle limit, so that snapshots stay stable.
-      const key = `${id}@${idleLimit}`;
+      // Built once per entry and resolved idle limit, so that snapshots stay stable.
+      const resolvedForArchive = resolveIdleLimit(idleSetting, cacheLifetimeMinutes);
+      const key = `${id}@${resolvedForArchive}`;
       let conversation = archivedConversations.get(key);
       if (!conversation) {
-        conversation = archivedConversation(t, entry, idleLimit);
+        conversation = archivedConversation(t, entry, resolvedForArchive);
         archivedConversations.set(key, conversation);
       }
       return conversation;
@@ -1103,8 +1130,10 @@ export function createFakeSource(locale: Locale): SessionSource {
       item.record = moveHead(item.record, newest, nextId("head"));
       refresh(item);
     },
-    setIdleLimit(limit: IdleLimit) {
-      idleLimit = resolveIdleLimit(limit, FAKE_CACHE_MINUTES);
+    setIdleLimit(limit: IdleLimit, config?: AutoArchiveConfig) {
+      idleSetting = limit;
+      if (config?.cacheLifetimeMinutes !== undefined) cacheLifetimeMinutes = config.cacheLifetimeMinutes;
+      if (config?.archiveThreshold !== undefined) archiveThreshold = config.archiveThreshold;
       changed();
     },
   };

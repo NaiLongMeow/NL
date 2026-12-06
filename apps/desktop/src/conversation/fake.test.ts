@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FAKE_CACHE_MINUTES, FAKE_REPLY_DELAY_MS, createFakeSource } from "./fake";
-import { AUTO_MARGIN } from "./idleLimit";
+import { AUTO_FALLBACK, AUTO_MARGIN } from "./idleLimit";
 
 /** What Auto, the default, comes to for the fake's sessions. */
 const AUTO_IDLE = FAKE_CACHE_MINUTES - AUTO_MARGIN;
@@ -68,10 +68,16 @@ describe("createFakeSource", () => {
     const source = createFakeSource("en");
     const status = (id: string) => source.list().find((item) => item.id === id)?.status;
     expect(status("downloads")).toMatchObject({ kind: "working" });
+    // Long unmarked tail (> 128K default): archives 5 minutes before cache expires.
     expect(status("hike")).toEqual({ kind: "idle", archivesInMinutes: AUTO_IDLE });
     expect(status("photos")).toEqual({ kind: "question" });
     expect(status("mia")).toEqual({ kind: "device" });
-    expect(status("errands")).toEqual({ kind: "idle", archivesInMinutes: AUTO_IDLE - 4 });
+    // Short unmarked tail (48K <= 128K default): lets cache expire and archives after 3 days.
+    expect(status("errands")).toEqual({ kind: "idle", archivesInMinutes: AUTO_FALLBACK - 4 });
+    // Lowering the threshold below 48K and setting a 60-min cache makes errands archive early too.
+    source.setIdleLimit("auto", { archiveThreshold: 32_000, cacheLifetimeMinutes: 60 });
+    expect(status("errands")).toEqual({ kind: "idle", archivesInMinutes: 60 - AUTO_MARGIN - 4 });
+    expect(status("hike")).toEqual({ kind: "idle", archivesInMinutes: 60 - AUTO_MARGIN });
     source.setIdleLimit(10);
     expect(status("errands")).toEqual({ kind: "idle", archivesInMinutes: 6 });
     // A session idle longer than a new, shorter limit archives within a minute, never in the past.

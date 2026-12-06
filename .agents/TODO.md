@@ -18,7 +18,7 @@ Outstanding work. Stages, exit criteria, spikes, and budgets are in [plan/roadma
 - [ ] Device faces: the cue set on a small screen and on LEDs, shown in `web/stage`.
 
 - [ ] Add to the UI note, then build as shells: the Routines screen (定时任务) with each routine's triggers, runs, and cloud monitors (云监视任务) and their usage; the timers and monitors on a session; and the undo card that a routine or cloud monitor created, changed, or deleted from a conversation shows (0004, approved 2026-12-06; nothing asks for approval, product rule 11).
-- [ ] The desktop prototype's Auto archiving (apps/desktop/src/conversation/idleLimit.ts) still archives every idle session 5 minutes before its cache expires; follow 0003 section 4.6 (archive early only when the unmarked tail is above the archiving threshold). Settings > Sessions also needs the archiving threshold (128K by default, a floor of 32K, at most the context length), the context length, and the cache lifetime (3 days by default) (0003 sections 4.6 and 4.7, user 2026-12-06).
+- [x] The desktop prototype's Auto archiving (apps/desktop/src/conversation/idleLimit.ts) still archives every idle session 5 minutes before its cache expires; follow 0003 section 4.6 (archive early only when the unmarked tail is above the archiving threshold). Settings > Sessions also needs the archiving threshold (128K by default, a floor of 32K, at most the context length), the context length, and the cache lifetime (3 days by default) (0003 sections 4.6 and 4.7, user 2026-12-06).
 
 ## Spikes
 
