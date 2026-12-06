@@ -5,21 +5,23 @@ metadata:
   type: project
   scope: The harness on every node and the gateway services behind it
   status: active
-  last_verified: 2026-11-30
+  last_verified: 2026-12-06
 ---
 
-Execution is distributed and memory is central. Every node runs the harness and its own sessions. One shared file system per account, reached through the gateway, holds the memory and the compacts. A conversation is carried from one node to another by memory and a compact, never by copying the transcript. The binding rules are S1 to S9 and M1 to M4 in [[architecture-invariants]]; this entry explains how the parts work together and what was rejected.
+Execution is distributed and memory is central. Every node runs the agent loop and its own sessions; a microcontroller keeps its harness at the gateway (below). One shared file system per account, reached through the gateway, holds the memory and the compacts. A conversation is carried from one node to another by memory and a compact, never by copying the transcript. The binding rules are S1 to S9 and M1 to M4 in [[architecture-invariants]]; this entry explains how the parts work together and what was rejected.
 
 ## What lives where
 
 | Thing | Where | How it moves |
 |---|---|---|
-| Harness loop, sessions, tools, devices | On each node; a node can run several sessions at once | It does not move |
+| Harness loop, sessions, tools, devices | On each node; a node can run several sessions at once. A microcontroller runs the loop, and its sessions and harness are at the gateway (user, 2026-12-06) | It does not move |
 | Session JSONL, append-only | A device session's on its node; a shared session's at the gateway (user, 2026-11-30) | A device session's is not synchronized and leaves its node only by deliberate upload; a shared session's is read and appended to by whichever device runs its turn |
 | Memory | Files in the account's shared file system | Urgent: pushed at once and injected. Normal: organized at a pause, then a digest at the next turn |
 | Compacts | A read-only folder in the shared file system | Uploaded when a session closes; made by the gateway if the node vanished |
 | The last request of each session | The gateway | Kept automatically as requests pass through the model proxy |
 | Node capabilities | On each node, listed at the gateway | Called remotely as a tool call or as a task |
+| Routines: their schedules, webhook intake, and firing | The gateway (user, 2026-12-06) | Outside events reach it only as webhooks; the gateway itself never watches a source ([docs/design/0004](../../docs/design/0004-timers-monitors-and-routines.md)) |
+| Cloud monitors (云监视任务): any program, usually written by the agent and used like Claude Code's `Monitor`, that watches something for routines | Monitor nodes (云监视节点), in a sandbox per monitor: shared ones the operator runs, and the account's own nodes (user, 2026-12-06) | They report to the gateway by webhook, and are metered by what they actually use (processor time, memory held, traffic, starts, events), so that an operator can price them and a monitor's frequency follows its need |
 
 ## The flows
 
@@ -28,9 +30,13 @@ Execution is distributed and memory is central. Every node runs the harness and 
 - **Compact.** A session is compacted when it reaches the context limit, so that it can go on, and automatically when it is closed. The compact made at close is uploaded to the read-only folder. If a node goes away without closing a session, the gateway takes the last request it kept for that session, appends the compact prompt, and stores the result, so nothing depends on the node coming back.
 - **Carrying on elsewhere.** Another node starts a session from an uploaded compact plus the shared memory. The original session stays on its node; the two are then separate sessions of the same character.
 - **Looking back.** The compacts folder is the archive of past conversations. The harness can search it and read from it.
-- **Remote capabilities.** A node that is short of something calls a remote node, in one of two sizes: a tool call, answered at once, or a task, which the remote node runs as a sub-agent in a session of its own and answers with a result. Calls go through the gateway first; direct routes between nodes are an optimization added last.
+- **Remote capabilities.** A node that is short of something calls a remote node, in one of two sizes: a tool call, answered at once, or a task, which the remote node runs as a sub-agent in a session of its own and answers with a result. Calls go through the gateway first; direct routes between nodes are an optimization added last. *(user, 2026-12-06)* A node can also use a remote environment, such as a temporary Linux environment allocated on demand for a development task. Remote tools, sub-agents, and environments are what distributed means in NL, and every node uses them.
 
-Three kinds of fork reuse a session's whole prompt and add one instruction, so that they hit the provider's prefix cache: the memory judgment, the organizing fork, and the compact. The gateway's fallback compact works the same way on the request it kept.
+Three kinds of fork reuse a session's whole prompt and add one instruction, so that they hit the provider's prefix cache: the memory judgment, the organizing fork, and the compact. The gateway's fallback compact works the same way on the request it kept. *(user, 2026-12-05)* The model can summarize too, with `mark` (marks a finished part of the work and appends its summary without removing anything) and `compact` (the context above is no longer needed); each kind of summary gets its own framing ([docs/design/0003](../../docs/design/0003-modules-entries-and-context-tools.md), section 4).
+
+## Microcontrollers run the loop and borrow the harness
+
+*(user, 2026-12-06, correcting the version of 2026-12-05)* A microcontroller runs the agent loop, the same loop as every node: a session's loop across turns, not a function that runs one turn. It has neither the memory nor the storage for the harness, so everything above the loop is at the gateway: its sessions' JSONL, compaction, memory, and the tool catalog. Because the JSONL is there, the gateway builds each request: the device sends what is new, and the gateway appends it and calls the model ([docs/design/0003](../../docs/design/0003-modules-entries-and-context-tools.md), sections 1 to 3). **How to apply:** never put a session record, a file, or a transcript on a microcontroller; keep the loop and the link small enough for it (P6); do not move its turns into the gateway.
 
 ## Sessions are short-lived, shared or per device, and dispatch tasks
 
@@ -60,7 +66,7 @@ The user's design of 2026-11-19, given with the menus on each control ([docs/des
 - **Edit** a user message: rewind to the checkpoint before it and send the new text.
 - **Branch** a session, and **carry on** (话题续聊): a new session from this one's conversation, or from a summary of it, which carries the topic on with a short context.
 
-The agent's design, a proposal that the Stage 3 design note settles:
+The agent's design, approved by the user with the desktop prototype on 2026-12-06; the Stage 3 design note fills in the details:
 
 - Every line has an id and names the line it follows, so the lines form a tree, as pi's entries do (`id`, `parentId`, read 2026-11-19). The head, where the next line attaches, is the last line appended, or the checkpoint named by the last head record, a line that only moves the head. A rewind, and showing another version, append a head record; an edit appends the new message under the checkpoint before the old one. The history (M3) is the path from the first line to the head.
 - A checkpoint is a line that ends a step: a user message, a notice, or the last tool result of a model response. Rewinding to before a block goes to the checkpoint before its step, so a model response is never cut in half.
@@ -77,8 +83,9 @@ The agent's design, a proposal that the Stage 3 design note settles:
 - A single host that owns the character, with other ends as thin bodies (the agent's first draft). The user wants every node to run the harness.
 - Hiding content from the gateway: end-to-end encryption between nodes, ciphertext-only relaying, key handover approved by an existing device. The gateway is trusted.
 - Replicating session JSONL through the gateway, with gateway-ordered lines and a writer lease per session (the agent's second proposal). JSONL is a local record.
+- A microcontroller that runs no loop, with its turns run in the gateway (the agent's reading in the first version of 0003, 2026-12-05). The user: the device runs the agent loop, and only the harness is in the cloud.
 - CRDTs or merging of divergent histories. A node converses only while connected to the gateway.
-- A whole interactive session running on a remote node with the local node as its screen. Tool calls and tasks are enough. A shared session is not this: it runs on the device the user is at, and only its record is kept at the gateway.
+- A whole interactive session running on a remote node with the local node as its screen. Tool calls, tasks, and remote environments are enough. A shared session is not this: it runs on the device the user is at, and only its record is kept at the gateway.
 
 ## Open points
 

@@ -61,7 +61,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - A UI design note ([docs/design/ui.md](../../docs/design/ui.md)), approved by the user: who uses what, and the flows and screens of every end.
   - Desktop main window: sign-in and first run, chat, the character view, the list of conversations (local sessions and compacts to carry on from), memory, character packs, tools, nodes, usage and limits, settings.
   - Desktop pet: its cue states, menu, and interactions (dragging, click-through, tray, autostart).
-  - Phone: sign-in, chat, call screen, notifications, device setup, settings.
+  - Phone: sign-in, chat, call screen, notifications, device setup, settings. Deferred to Stage 7 (user, 2026-12-05): the design stays in the UI note, and the screens are built when the phone stage starts.
   - Gateway sites: a user site (sign-in, account, devices, usage) and an admin site (keys, accounts, limits) on two ports, sharing design and components with the desktop windows.
   - Device faces: how the cue set looks on a small screen and on LEDs.
 - One design language from a single token source (color, type, spacing, motion) that the web UIs and the Flutter app both build from ([client-stack-decision](../memory/client-stack-decision.md)).
@@ -73,7 +73,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 
 **Exit:**
 - [x] The user has approved the UI design note ([docs/design/ui.md](../../docs/design/ui.md), 2026-11-18).
-- [ ] Every screen in the note exists as a shell on fake data, in both languages.
+- [ ] Every screen in the note exists as a shell on fake data, in both languages, except the phone's, which Stage 7 builds (user, 2026-12-05).
 - [x] The design tokens come from one source, and both UI code bases build from it (design/tokens.json, generated during the build by web/tokens, 2026-11-18).
 - [ ] UI tests run headless in CI; the pet window's transparency, dragging, and click-through are checked by hand on Windows, macOS, and Linux, and recorded.
 - [ ] The needs list is written.
@@ -83,9 +83,9 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 **Goal:** A person creates an account on a gateway, signs in from the desktop app, sees their nodes, and stores a model key that can be used but never read back.
 
 **Build:**
-- The sign-in and enrollment design, approved before any of it is coded (reserved decision 1; the spike "trust design").
+- The sign-in and enrollment design, approved before any of it is coded (reserved decision 1; the spike "trust design"): [0002](../../docs/design/0002-gateway-trust-and-admin.md), approved 2026-12-05. It adds the host CLI, which initializes a gateway before its sites answer, and defers account recovery and open sign-up until mail exists.
 - Accounts and sign-in for people; enrollment of nodes (desktop, phone, server, and devices by pairing code); the node registry with presence (T2). Accounts are sealed from the first table (S6).
-- The vault and the model proxy (T3), borrowing from mature API gateways such as sub2api where their design fits ([reference-designs](../memory/reference-designs.md)). Keys are encrypted at rest. The proxy adds the key and enforces limits (E7); provider-specific logic stays in the node's adapters (E5).
+- The vault and the model proxy (T3), borrowing from mature API gateways such as sub2api where their design fits ([reference-designs](../memory/reference-designs.md)). Keys are encrypted at rest. The proxy adds the key and enforces limits (E7). *(user, 2026-12-05)* It is the gateway's service core: the provider adapters live here (DeepSeek and a fake), and nodes speak the NL model protocol to it (E5, [0003](../../docs/design/0003-modules-entries-and-context-tools.md)).
 - The gateway's API specified in the repository, with tests (P1). PostgreSQL and Redis (E4), with a compose file for development and disposable service containers in CI.
 - The sign-in, account, nodes, keys, and usage screens from Stage 1 wired to the real gateway.
 - A container image, configuration, and a self-hosting guide.
@@ -105,10 +105,10 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 **Goal:** A signed-in person chats with the character in the main window while the pet reacts, and can stop and come back to the conversation.
 
 **Build:**
-- The harness core as one crate that depends on no particular runtime or operating system (E1, P2, P6): the turn loop, event-driven and interruptible (P7), able to call tools from the start, with only built-in tools for now.
+- The modules of [0003](../../docs/design/0003-modules-entries-and-context-tools.md): the NL model protocol and the harness protocol in `nl-proto`, the link (`nl-link`), the loop (`nl-core`), and the harness (`nl-harness`), none tied to a runtime or operating system (E1, P2, P6). The loop is event-driven and interruptible (P7) and able to call tools from the start, with only built-in tools for now.
 - The prompt layout (M1 to M3) and the session record as local, append-only JSONL with its history flag (S2, S9); a checkpoint at every step, with rewinding, editing, versions, and branches over the record (M2; user, 2026-11-19; [distributed-design](../memory/distributed-design.md)); replay from the record (E3).
-- The DeepSeek adapter, which reaches the provider through the gateway's proxy, and a scripted fake (E2, E5). The spike "provider cache" runs first.
-- Compaction at the compaction threshold, as a fork (M4, S5), and the output threshold below it (M7).
+- A scripted fake model behind the gateway's model protocol (E2, E5); the DeepSeek adapter is in the gateway (Stage 2). The spike "provider cache" runs first.
+- Compaction at the compaction threshold, as a fork (M4, S5), and the output threshold below it (M7); the `mark` and `compact` tools and the four framings of summaries (user, 2026-12-05; 0003, section 4).
 - The message and finish tools (M5): messages stream into bubbles from the tool's arguments, working text goes only to the full view, and a turn ends only through finish.
 - The fixed tool surface (M6, [tool-system](../memory/tool-system.md)): the core tools, and tool_search and use_tool over the built-in toolsets.
 - Two shells over the same core: a command-line one, used by end-to-end tests, and the desktop one, with the core embedded in the Tauri backend and the chat, character, and pet screens wired.
@@ -162,8 +162,8 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 **Build:**
 - Toolsets in NL's format and MCP servers used directly, found with tool_search and called through use_tool (M6, [tool-system](../memory/tool-system.md)), under a permission policy (T7), with tool output marked untrusted (T6, T10). The skill that turns an MCP server into an NL toolset, and the tool finder preset agent. The tools screen wired.
 - Whether and how local tool processes are confined, settled in this stage's design note. The permission policy is required either way. The candidates are what agent harnesses already use: operating-system sandboxing on a desktop and containers on a server (T8).
-- Routines as data: an event or a schedule leads to a prompt. Proactive contact with quiet hours, a frequency limit, and a spending limit (product rule 4, E7). A routine runs once per account even when several nodes are running.
-- Remote capabilities (S8, P3): the capability registry at the gateway, remote tool calls, and tasks as remote sub-agents, all routed through the gateway. The nodes screen wired.
+- Routines (定时任务) with schedule and webhook triggers, cloud monitors (云监视任务) on monitor nodes, and session timers and monitors, as approved in [0004](../../docs/design/0004-timers-monitors-and-routines.md) (user, 2026-12-06). Proactive contact with quiet hours, a frequency limit, and a spending limit (product rule 4, E7). A routine runs once per account even when several nodes are running.
+- Remote capabilities (S8, P3): the capability registry at the gateway, remote tool calls, tasks as remote sub-agents, and remote environments such as a temporary Linux environment allocated on demand for a development task (user, 2026-12-06; placing them in this stage is the agent's proposal), all routed through the gateway. The nodes screen wired.
 
 **Not yet:** a registry or marketplace; third-party code loaded into the node process; direct routes between nodes (Stage 8).
 
@@ -198,7 +198,7 @@ This stage depends only on Stage 3. It can run beside Stages 4 and 5.
 **Goal:** The character is in the user's pocket: sign in and chat on Android and iOS with the same memory, and receive a nudge when the character has something to say.
 
 **Build:**
-- The harness core inside the Flutter app (P2). The phone screens from Stage 1 wired: sign-in and enrollment, chat, the avatar through `web/stage`, memory, settings.
+- The phone screens built as shells from the UI design note, then wired, starting with one `[pattern]` screen with widget and golden tests (moved here from Stage 1, user, 2026-12-05). The harness core inside the Flutter app (P2). Wired screens: sign-in and enrollment, chat, the avatar through `web/stage`, memory, settings.
 - The gateway's push role. A push is a wake-up and its payload carries no conversation text, because it passes through Apple's or Google's servers. Push providers are pluggable, and the operator chooses which a deployment uses (E6).
 - Living with a platform that kills background work: long work is handed to a remote node as a task (S8), and a session cut off by the system is compacted by the gateway (S5).
 
@@ -265,7 +265,7 @@ This track depends on hardware. It runs beside the main line whenever hardware a
 
 **Build:**
 - The board is chosen when this step starts (user decision, 2026-11-16). The spike "device harness" runs first on that board.
-- The harness core on the device (P2, P6): it enrolls with a pairing code, signs in, and runs the voice turn itself, reaching recognition, the model, and synthesis through the gateway. It keeps as much of the session record as its storage allows; the gateway's compact covers the rest (S5).
+- The device runs the loop (user, 2026-12-06; P2, P6; 0003): `nl-link` and `nl-core` on the device; it enrolls with a pairing code, signs in, and streams voice up and messages, speech, and cues down. Its harness is at the gateway, which keeps its session records; the device keeps none.
 - Firmware as a thin shell (E1): Wi-Fi provisioning, wake word, capture and playback, cues on an LED or a screen, signed updates with rollback (T8). Full-duplex voice with barge-in on boards that have an echo reference; push-to-talk or half-duplex on the others (P3).
 - One voice at a time when several nodes hear the same utterance (product rule 2).
 - Device affordances: the device's typed properties, commands, and events, with safe ranges enforced on the device (T7), offered as tools locally and, once Stage 5 is done, to the user's other nodes (S8).
@@ -345,6 +345,10 @@ Settled by the user on 2026-11-19:
 
 - **Avatars:** two pet modes, light and Live2D, with avatars that users add through the `nl-avatar` agent skill ([avatar-packs](../memory/avatar-packs.md)).
 - **Checkpoints:** every step of the loop is a checkpoint that a session can rewind to, and the session JSONL is only ever appended to (S2, M2; [distributed-design](../memory/distributed-design.md)).
+
+Settled by the user on 2026-12-05:
+
+- **Desktop first:** the phone is deferred. NL runs complete on the desktop, the cloud-distributed part included, before any phone work; the phone's screens move from Stage 1 to Stage 7. The stage order is unchanged: the desktop path is Stages 2 to 6, with the gateway and other nodes on servers.
 
 Still open:
 

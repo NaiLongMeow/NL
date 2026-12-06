@@ -5,17 +5,17 @@ metadata:
   type: project
   scope: Whole project; product goals, priorities, non-goals, vocabulary, and product rules
   status: active
-  last_verified: 2026-11-19
+  last_verified: 2026-12-06
 ---
 
-NL gives one user one AI character that lives on all of their devices (a desktop pet, a phone, small ESP32 gadgets) as one companion with one memory. The same harness runs on every device, light or heavy, and a device that is short of something borrows it from another. The rules that keep the system sound are in [[architecture-invariants]], the way sessions and memory work across devices is in [[distributed-design]], and the order of work is in [the roadmap](../plan/roadmap.md).
+NL gives one user one AI character that lives on all of their devices (a desktop pet, a phone, small ESP32 gadgets) as one companion with one memory. The same harness runs on every device that can hold one, and a device that is short of something borrows it from another; a microcontroller runs the agent loop and keeps its harness at the gateway (user, 2026-12-06). The rules that keep the system sound are in [[architecture-invariants]], the way sessions and memory work across devices is in [[distributed-design]], and the order of work is in [the roadmap](../plan/roadmap.md).
 
 ## What makes NL different
 
 Work that strengthens these comes first. Work that serves none of them needs a reason.
 
 1. **One character, everywhere at once.** The same character with the same memory on whichever device the user turns to, in several places at the same time if they like, and a conversation that can be carried on from another device.
-2. **Embodiment in cheap hardware.** An ESP32 runs the same harness and can be the character's ears, voice, face, and hands.
+2. **Embodiment in cheap hardware.** An ESP32 can be the character's ears, voice, face, and hands; it runs the agent loop, and its sessions and harness are at the gateway (user, 2026-12-06).
 3. **Your data, your gateway.** Accounts are sealed from each other, the user can see, export, and delete everything, and the whole system, the gateway included, can be self-hosted.
 4. **Open contracts.** Any end can be replaced or rewritten, including by someone else's code in another language.
 
@@ -37,7 +37,7 @@ Do not build these, even when a task seems to invite it. Lifting one is a decisi
 
 - A general coding agent or general chat client. Harness mechanics learned from coding agents are welcome; their product scope is not.
 - A smart-home hub. NL's own devices are the character's senses and hands. Other people's devices arrive through tools (MCP, Home Assistant), never through NL-specific drivers.
-- Running language models on microcontrollers, and training or hosting models. The harness loop runs on an ESP32; the model does not.
+- Running language models on microcontrollers, and training or hosting models. The model does not run on an ESP32, and neither does the harness above the loop: the device runs the loop and borrows the rest from the gateway (user, 2026-12-06).
 - Several users or several characters in one account. One account is one user and one character.
 - Synchronizing transcripts or merging divergent histories. A session's JSONL stays on its node; continuity comes from memory and compacts.
 - Hiding data from the gateway. The gateway is trusted; end-to-end encryption against it is not a requirement.
@@ -55,7 +55,7 @@ Use these words with these meanings in contracts, code, and docs. Do not coin sy
 | Term | Meaning | zh-CN in human docs |
 |---|---|---|
 | Account | One user and their one character; sealed from every other account | 账号 |
-| Node | A running NL end signed in to an account: the desktop app, a server, a phone, an ESP32. Every node runs the harness | 节点 |
+| Node | A running NL end signed in to an account: the desktop app, a server, a phone, an ESP32. Every node runs the agent loop; a microcontroller keeps its harness at the gateway (user, 2026-12-06) | 节点 |
 | Harness | The agent runtime on every node: the turn loop, tools, forks, compaction | harness |
 | Gateway | The central, trusted service every node signs in to: login, the vault and model proxy, the shared file system, notices, the capability registry, relaying | 网关 |
 | Session | One conversation of the character on one node, recorded there as JSONL. Several can run at once. Short-lived: an idle session compacts and archives itself | 会话 |

@@ -5,7 +5,7 @@ metadata:
   type: project
   scope: The harness core's tool surface on every node and provider, NL toolsets, MCP servers, and how tool calls appear in every UI
   status: active
-  last_verified: 2026-11-19
+  last_verified: 2026-12-05
 ---
 
 The harness offers the model one small, fixed set of tools and reaches every other tool through two of them: `tool_search` finds tools and `use_tool` calls them, on every provider. The rules are M5 and M6 in [[architecture-invariants]]; this entry explains the parts and the reasons, and marks what is still the agent's proposal.
@@ -30,6 +30,7 @@ The core tools (working names; the Stage 3 design note fixes names and schemas):
 - `read`, `write`, `edit`, `glob`, `grep`: the base file tools *(user, 2026-11-18)*. `glob` finds files by path pattern, newest first, and also lists folders; `grep` searches file contents by regular expression and returns matching lines, matching files, or counts. The names and their meaning follow Claude Code and OpenCode, which DeepSeek documents integrations with, so the model already knows them. They act on this node only: paths under `/memory/` are the shared file system, `/compacts/` is its read-only folder, the session's output folder holds its tool outputs, and other paths are files of this node. Memory needs no tools of its own, because memory is files (S3).
 - `web_search`, `web_fetch`: through the gateway's proxy (E5). DeepSeek offers these as server tools ([[deepseek-reference-provider]]); the adapter decides how to map them.
 - `tool_search` and `use_tool`.
+- `mark` and `compact`: the context tools *(user, 2026-12-05)*. `mark` summarizes the stretch since the previous mark and appends the summary without removing anything; `compact` summarizes the whole context and starts a new prefix, and can stop the loop (then with `finish` in the same response). Both take either an `instruction` for the summarizing fork or the `summary` itself. Details and the four framings of summaries are in [docs/design/0003](../../docs/design/0003-modules-entries-and-context-tools.md), section 4.
 
 ## Toolsets
 
@@ -57,7 +58,7 @@ Three problems reported against Claude Code's version shape the rules:
 - Output files belong to their session: they are exported and deleted with it (S9) and never copied into logs (T9). Nothing accumulates after a session is deleted.
 - Reading the session's own output folder is always allowed by policy, and every agent that can receive a cut output has `read` and `grep`.
 
-Open points for the Stage 3 and Stage 5 design notes: where a node with little storage, such as an ESP32, keeps its output files; how large a remote tool's output may be before the remote node stops sending it. A remote tool's output comes back to the calling session and is saved there like any other output.
+Open points for the Stage 3 and Stage 5 design notes (a microcontroller keeps no output files: it runs no session, user 2026-12-05): how large a remote tool's output may be before the remote node stops sending it. A remote tool's output comes back to the calling session and is saved there like any other output.
 
 ## Names and display
 
