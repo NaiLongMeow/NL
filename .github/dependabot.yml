@@ -7,6 +7,16 @@ updates:
     schedule: { interval: weekly }
     groups:
       cargo: { patterns: ["*"] }
+    # The desktop app calls Win32 and WebView2 through `windows` and
+    # `webview2-com`, which must stay at the versions wry uses so that their
+    # types are the ones Tauri hands out (apps/desktop/src-tauri/Cargo.toml).
+    # A bump on its own breaks the Windows build, so raise them by hand
+    # together with Tauri; patch releases still come through.
+    ignore:
+      - dependency-name: windows
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: webview2-com
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: cargo
     directory: /firmware/esp32
     schedule: { interval: weekly }
