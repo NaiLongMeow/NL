@@ -30,7 +30,7 @@ tauri-plugin-notification = "2"
 # The title bar (src/titlebar.rs) calls DWM and Win32 directly. Keep this the
 # version Tauri itself uses (`cargo tree -p wry --depth 1`), so that the HWND
 # types match and nothing is built twice.
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
