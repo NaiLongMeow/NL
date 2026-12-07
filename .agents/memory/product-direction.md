@@ -18,6 +18,7 @@ Work that strengthens these comes first. Work that serves none of them needs a r
 2. **Embodiment in cheap hardware.** An ESP32 can be the character's ears, voice, face, and hands; it runs the agent loop, and its sessions and harness are at the gateway (user, 2026-12-06).
 3. **Your data, your gateway.** Accounts are sealed from each other, the user can see, export, and delete everything, and the whole system, the gateway included, can be self-hosted.
 4. **Open contracts.** Any end can be replaced or rewritten, including by someone else's code in another language.
+5. **No threshold, no ceiling.** *(user, 2026-12-07)* Anyone can use NL without learning its settings, because the character can make them for the user, and a geek can extend and customize it as deeply as they like, down to their own shells, presets, templates, toolsets, and avatars.
 
 ## Priorities when goals conflict
 
@@ -77,7 +78,8 @@ Use these words with these meanings in contracts, code, and docs. Do not coin sy
 | Toolset | A named group of related tools in NL's toolset format; an MCP server used directly counts as one. The model finds tools with tool_search and calls them through use_tool (M6). Every tool and toolset can be switched on and off, and the character can flip the switches (user, 2026-12-07) | 工具集 |
 | Built-in agent | A built-in kind of sub-agent with its own instructions, such as the tool finder. Called "preset agent" until 2026-12-07, when 预设 came to mean presets and the user renamed it | 内置 agent |
 | Preset | What a session starts from: its instructions (a persona, a job, or both), its tool switches, and its looks. The user picks a default, which New session uses. The built-in default is the user's own character, named 大肥鱼 until the user names it (user, 2026-12-07) | 预设 |
-| NL shell | The shell each device's settings choose, by default the computer's own bash (Git Bash on Windows, the system bash on Linux and macOS) and a built-in brush where there is none, in which the harness's tools are mapped to commands under one entry, `n` (`n tool_search`, `n help`), that work like command-line tools; the Minimal preset's one tool beside `message` and `finish` (user, 2026-12-07) | NL shell |
+| Shell tool | The core tool `shell`, which runs a command in the shell its argument picks among those the device offers: Git Bash, the system bash, zsh, `pwsh`, the user's own, Python included, or the built-in shell (user, 2026-12-07) | shell 工具 |
+| Built-in shell | NL's own bash-compatible shell, brush, on every device, in which the harness's tools are commands under their own names; the fallback where there is no bash, and the shell Minimal works through (user, 2026-12-07) | 内置 shell |
 | Template | A questionnaire whose answers build a preset through logic, which may be complex, written in Jinja; templates and presets are shared as files in standard formats (user, 2026-12-07) | 模板 |
 | Ledger | The account's archive of every message and answer the user really sent, numbered, signed on the device that took it, and kept at the gateway in a log every device checks; the only record of what the user said (user, 2026-12-07; the name is the agent's) | 原话账本 |
 | Evidence | Entries of the ledger that the character cites for a high-risk call, which the automatic review checks (T7, user 2026-12-07) | 依据 |
