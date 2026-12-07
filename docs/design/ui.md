@@ -124,7 +124,7 @@ A row reads: status icon, tool icon, the tool's display name with its key argume
 
 ### 4.6 Tasks (S8)
 
-A task runs in a session of its own and is shown through dispatch (4.12): a row of the dispatch card in the session that handed it out, and a full session, with its own tool rows, where it runs. The task card of the first draft, a sub-agent's steps nested inside the parent's conversation, is gone *(user, 2026-11-18: dispatched tasks rather than sub-agents)*. *(user, 2026-12-07)* Sub-agents are back beside dispatched tasks, their steps still not nested: a sub-agent shows as one row under its own name, its preset's display with its task's description, or `Agent(<task description>)` without a preset, and the row opens its page, titled with its name ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
+A task runs in a session of its own and is shown through dispatch (4.12): a row of the dispatch card in the session that handed it out, and a full session, with its own tool rows, where it runs. The task card of the first draft, a sub-agent's steps nested inside the parent's conversation, is gone *(user, 2026-11-18: dispatched tasks rather than sub-agents)*. *(user, 2026-12-07)* Sub-agents are back beside dispatched tasks, their steps still not nested: a sub-agent shows as one row under its own name, its preset's display with its task's description, or `Agent(<task description>)` without a preset, and the row opens its page, titled with its name; a nested sub-agent's row shows its depth, and nothing limits it ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
 
 ### 4.7 Working indicator
 
@@ -168,7 +168,7 @@ The archive lists the summaries (the compacts folder, S3), newest first, with th
 
 - The **dispatch card** in the dispatching session lists each task in a row: its short title, the session it went to (marked New when the harness started that session), the session's device, and a live status: queued, running, waiting for an answer, waiting for the device, done, or failed. A row opens its session. The card's header counts the tasks by status, and its footer says that the tasks carry on in their own sessions if this one closes.
 - A session that **receives a task** shows it as a card where it arrived: the task in the dispatcher's words, and the session it came from, as a link, or marked archived. The work and the result that follow read like any other turn.
-- How the harness matches tasks to sessions, and whether dispatching is a core tool or a toolset (M6), is open question 11.
+- How the harness matches tasks to sessions, and whether dispatching is a core tool or a toolset (M6), is open question 11. *(user, 2026-12-07)* The character can also choose: `remoteagent` gives a task to a session on a node it names, an existing one or a new one, and can fork its own context there; the agent proposes it as a core tool ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
 
 ### 4.13 Questions
 
