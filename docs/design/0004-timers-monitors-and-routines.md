@@ -28,7 +28,7 @@ Both belong to the session that made them: they appear in its record, and the us
 
 **Session monitors.** The model starts a session monitor on a watchable source; each event becomes a notice in the session and wakes it if it is idle. Cloud monitors (3.4) use the same event protocol, but run on monitor nodes and last until they are removed.
 
-- Sources come from toolsets: on a node with the shell toolset, the lines a command prints; a file or folder that changes; and any toolset that declares a watchable source (a device's sensor, a microcontroller's button). A source on another node is watched there and its events travel through the gateway (S8).
+- Sources come from toolsets: on a node with a shell, the lines a command prints; a file or folder that changes; and any toolset that declares a watchable source (a device's sensor, a microcontroller's button). A source on another node is watched there and its events travel through the gateway (S8).
 - **Lifetime:** at most 24 hours *(user, 2026-12-06)*, then it stops and the session is told; the model starts it again if it still needs it.
 - Events are untrusted data (T6), batched when they arrive close together, and a monitor that sends too many is stopped.
 

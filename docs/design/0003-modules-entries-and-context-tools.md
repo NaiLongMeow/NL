@@ -35,14 +35,14 @@ Dependencies point one way: `nl-harness` uses `nl-core`, `nl-fs`, and `nl-link`;
 **The harness protocol.** The loop reaches the harness through one interface (section 2). On a desktop or a server node the harness is in the same process; for a microcontroller it is the gateway's, which embeds `nl-harness`, and the interface is carried over `nl-link`:
 
 - Each step, the device's loop sends what is new: the user's input, and the results of the tool calls it ran. The gateway appends it to the session's JSONL, builds the request from the JSONL (M2), sends it, and streams the model's events back to the device. *(user, 2026-12-06: the JSONL is at the gateway, so the request is made there.)*
-- The loop handles `message`, `ask`, and `finish` itself (M5). It sends the other core tools (files, web, `mark`, `compact`, `context_info`, `tool_search`, `tool_search_agent`, `use_tool`, `subagent`, `remoteagent`, `stop`) to the harness at the gateway, runs its own affordances on the device within their safe ranges (T7), and calls other nodes' tools remotely (S8).
+- The loop handles `message`, `ask`, and `finish` itself (M5). It sends the other core tools (files, `shell`, web, `mark`, `compact`, `tool_search`, `tool_search_agent`, `use_tool`, `subagent`, `remoteagent`, `stop`) to the harness at the gateway, runs its own affordances on the device within their safe ranges (T7), and calls other nodes' tools remotely (S8).
 - A microcontroller's session is then a session like any other whose record the gateway keeps, as it keeps a shared session's (S2), and the device is complete with only a gateway account (S7). The gateway's share of the small-server budget is measured with microcontrollers' sessions open.
 
 **What else the device does.** Wake word, capture and playback, speech streamed up and synthesized speech or text streamed down, cues rendered on what it has, its affordances executed within its own safe ranges (T7), signed updates (T8, P5). Recognition and synthesis go through the gateway like model requests.
 
 ## 4. The context tools
 
-The user's design of 2026-12-05. Both tools are core tools (M6), so every session of the main agent has them on every node and provider. *(user, 2026-12-07)* A third core tool, `context_info`, shows how the context stands ([0005](0005-tools-ledger-context-surgery-presets.md), section 5.4).
+The user's design of 2026-12-05. Both tools are core tools (M6), so every session of the main agent has them on every node and provider. *(user, 2026-12-07)* A third tool, `context_info`, shows how the context stands; it was a core tool until the core tools were summed up again the same day, and is now in the Context toolset ([0005](0005-tools-ledger-context-surgery-presets.md), section 5.4).
 
 ### 4.1 `mark`
 
@@ -165,6 +165,7 @@ Every session of the main agent has the same core tools on every node and provid
 | `finish` | The only way to end a turn; a silent turn must say so in an argument (M5) | User, 2026-11-18 |
 | `read`, `write`, `edit` | Read, create, and edit files: this node's, the shared file system's under `/memory/`, and the read-only `/compacts/`, and the session's output files | User, 2026-11-18 |
 | `glob`, `grep` | Find files by path pattern; search file contents | User, 2026-11-18 |
+| `shell` | Runs a command in a shell the device offers, the built-in shell among them, in which the other tools are commands ([0005](0005-tools-ledger-context-surgery-presets.md), 3.5 to 3.7) | User, 2026-12-07 |
 | `web_search`, `web_fetch` | Search and fetch the web through the gateway (E5) | User, 2026-11-18 |
 | `tool_search` | Finds tools in the catalog: keywords, or `select:<id>` for one definition | User, 2026-11-18 |
 | `use_tool` | Calls a tool from the catalog whose definition the session has seen | User, 2026-11-18 |
@@ -174,11 +175,10 @@ Every session of the main agent has the same core tools on every node and provid
 | `subagent` | Starts a sub-agent that works for the caller in a session of its own; each other node that supports sub-agents has a sub-agent tool of its own ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
 | `remoteagent` | Gives a task to a session on a node it names, an existing one or a new one, which may start from a fork of the caller's context; the task carries on when the caller's session closes ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
 | `stop` | Stops any background task by its id: a command in the background, a sub-agent, or a session monitor ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
-| `context_info` | Shows how the context stands: its limit, its length, the cache hit rate, and the marked stretches' tokens, one of them, some, or all ([0005](0005-tools-ledger-context-surgery-presets.md), 5.4) | User, 2026-12-07 |
 
 Open: whether dispatching tasks to other sessions (UI 4.12) is a core tool or a toolset (UI open question 11).
 
-Behind `tool_search` and `use_tool`, in the catalog: the node's built-in toolsets (for example shell, device, audio); other nodes' toolsets while they are online, a microcontroller's affordances among them; installed NL toolsets; MCP servers. The tool search agent (the tool finder until 2026-12-07), a built-in agent, has catalog tools of its own (list categories, toolsets, and tools; search; read definitions) and returns recommendations through `finish`. *(user, 2026-12-07)* The character calls it directly with `tool_search_agent`, saying in words what kind of tool it wants or what problem it must solve ([0005](0005-tools-ledger-context-surgery-presets.md), section 3.8). Forks and tasks, which cannot call `message`, return their result through `finish` (*proposal*, [tool-system](../../.agents/memory/tool-system.md)). Memory needs no tools of its own: memory is files.
+Behind `tool_search` and `use_tool`, in the catalog: the node's built-in toolsets (for example device, audio, and Context); other nodes' toolsets while they are online, a microcontroller's affordances among them; installed NL toolsets; MCP servers. The tool search agent (the tool finder until 2026-12-07), a built-in agent, has catalog tools of its own (list categories, toolsets, and tools; search; read definitions) and returns recommendations through `finish`. *(user, 2026-12-07)* The character calls it directly with `tool_search_agent`, saying in words what kind of tool it wants or what problem it must solve ([0005](0005-tools-ledger-context-surgery-presets.md), section 3.8). Forks and tasks, which cannot call `message`, return their result through `finish` (*proposal*, [tool-system](../../.agents/memory/tool-system.md)). Memory needs no tools of its own: memory is files.
 
 ## 6. What changes in the plan
 
