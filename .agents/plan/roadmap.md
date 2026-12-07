@@ -114,7 +114,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - The message and finish tools (M5): messages stream into bubbles from the tool's arguments, working text goes only to the full view, and a turn ends only through finish.
 - The fixed tool surface (M6, [tool-system](../memory/tool-system.md)): the core tools, and tool_search and use_tool over the built-in toolsets.
 - Two shells over the same core: a command-line one, used by end-to-end tests, and the desktop one, with the core embedded in the Tauri backend and the chat, character, and pet screens wired.
-- *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* every message the user sends recorded in the ledger, with its number in the prompt (T11); presets with instructions and tool switches, with the user's character, the built-in default; `switch_tool`; context surgery and the cache check over the JSONL tree (S2, M2); sub-agents, with presets as their kinds (user, 2026-12-07: sub-agents; 0005, section 3.10).
+- *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* every message the user sends recorded in the ledger, with its number in the prompt (T11); presets with instructions and tool switches, with the user's character, the built-in default; `switch_tool`; context surgery and the cache check over the JSONL tree (S2, M2); sub-agents, with presets as their kinds, and `stop` (user, 2026-12-07: sub-agents and `stop`; 0005, section 3.10).
 
 **Not yet:** shared memory, notices, uploading compacts (Stage 4); MCP (Stage 5); the phone; voice.
 

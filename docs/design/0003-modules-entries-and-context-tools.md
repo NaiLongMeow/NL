@@ -35,7 +35,7 @@ Dependencies point one way: `nl-harness` uses `nl-core`, `nl-fs`, and `nl-link`;
 **The harness protocol.** The loop reaches the harness through one interface (section 2). On a desktop or a server node the harness is in the same process; for a microcontroller it is the gateway's, which embeds `nl-harness`, and the interface is carried over `nl-link`:
 
 - Each step, the device's loop sends what is new: the user's input, and the results of the tool calls it ran. The gateway appends it to the session's JSONL, builds the request from the JSONL (M2), sends it, and streams the model's events back to the device. *(user, 2026-12-06: the JSONL is at the gateway, so the request is made there.)*
-- The loop handles `message`, `ask`, and `finish` itself (M5). It sends the other core tools (files, web, `mark`, `compact`, `context_info`, `tool_search`, `tool_search_agent`, `use_tool`, `subagent`, `remoteagent`) to the harness at the gateway, runs its own affordances on the device within their safe ranges (T7), and calls other nodes' tools remotely (S8).
+- The loop handles `message`, `ask`, and `finish` itself (M5). It sends the other core tools (files, web, `mark`, `compact`, `context_info`, `tool_search`, `tool_search_agent`, `use_tool`, `subagent`, `remoteagent`, `stop`) to the harness at the gateway, runs its own affordances on the device within their safe ranges (T7), and calls other nodes' tools remotely (S8).
 - A microcontroller's session is then a session like any other whose record the gateway keeps, as it keeps a shared session's (S2), and the device is complete with only a gateway account (S7). The gateway's share of the small-server budget is measured with microcontrollers' sessions open.
 
 **What else the device does.** Wake word, capture and playback, speech streamed up and synthesized speech or text streamed down, cues rendered on what it has, its affordances executed within its own safe ranges (T7), signed updates (T8, P5). Recognition and synthesis go through the gateway like model requests.
@@ -172,6 +172,7 @@ Every session of the main agent has the same core tools on every node and provid
 | `tool_search_agent` | A sub-agent on a fast model that finds tools for a need said in words ([0005](0005-tools-ledger-context-surgery-presets.md), 3.8) | User, 2026-12-07 |
 | `subagent` | Starts a sub-agent that works for the caller in a session of its own; each other node that supports sub-agents has a sub-agent tool of its own ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
 | `remoteagent` | Gives a task to a session on a node it names, an existing one or a new one, which may start from a fork of the caller's context; the task carries on when the caller's session closes ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
+| `stop` | Stops a command in the background or a sub-agent by its id ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
 | `context_info` | Shows how the context stands: its limit, its length, the cache hit rate, and the marked stretches' tokens, one of them, some, or all ([0005](0005-tools-ledger-context-surgery-presets.md), 5.4) | User, 2026-12-07 |
 
 Open: whether dispatching tasks to other sessions (UI 4.12) is a core tool or a toolset (UI open question 11).
