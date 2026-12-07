@@ -1,6 +1,6 @@
 # Tool switches, the ledger, context surgery, and presets
 
-**Status: approved by the user on 2026-12-07, item by item (section 1), except the built-in presets (6.2), which are under discussion, and the details still marked *proposal*.** Section 1 records what the user decided that day, in the order the user gave it, and what the user confirmed, corrected, and approved later the same day. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each; the user confirmed the readings marked so. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
+**Status: approved by the user on 2026-12-07, item by item (section 1), except the built-in presets (6.2), which are under discussion, the agent's design of the NL shell (3.5), and the details still marked *proposal*.** Section 1 records what the user decided that day, in the order the user gave it, and what the user confirmed, corrected, and approved later the same day. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each; the user confirmed the readings marked so. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
 
 ## 1. What the user decided
 
@@ -15,7 +15,7 @@
 7. **Templates (模板).** A template has a fixed form with parameters, which the user fills in to make a new preset. Templates can be imported, in a standard format that makes them easy for the community to write and share. A role-play template, for example, opens with basic role-play guidance, has very few tools and no toolsets (a role-play may turn every tool and toolset off), and asks for a persona of several lines, such as a catgirl named 曼波哈基米 who ends her sentences with 喵, loves kaomoji, and, being bad at programming, says C-- for C++, Jvav for Java, and 猫娘体 for 智能体.
 8. **Sharing.** Templates and whole presets can both be imported and shared, both in standard formats. A preset can set the pet's model, Live2D and others, with several to choose from: a catgirl in different outfits, a Christmas special, a Spring Festival special. Many more features can go into the preset format.
 
-Later the same day the user answered the questions of section 2, corrected the templates, and settled two proposals *(user, 2026-12-07)*:
+Later the same day the user answered the questions of section 2, corrected the templates and the Minimal preset, approved most of the proposals, and decided more *(user, 2026-12-07)*:
 
 9. Each preset chooses whether its sessions read and write the memory.
 10. The coding agent is the same design: a preset with its own tools and a prompt tuned for coding.
@@ -29,6 +29,9 @@ Later the same day the user answered the questions of section 2, corrected the t
 18. The proposals the agent then listed are approved: the evidence review (4.7), presets in place of character packs (6.6), Draft it, Try it, filling a template in conversation (6.3.4), and template versions and detaching (6.3.5).
 19. The shell comes in two versions, sandboxed and unsandboxed, as a setting. A cloud node has the sandboxed one by default, and a node can be set to allow only the sandboxed one, a security policy that protects the server (3.4).
 20. The built-in presets are to be discussed (6.2).
+21. Minimal means fewer tools, not fewer abilities: research finds that a minimal agent with only bash does better, because today's strong models are very capable (3.5).
+22. A new kind of bash for Minimal maps some of the harness's tools to commands. They are not real programs, but they work exactly like command-line tools, with `--help`, and a `help` command shows how the shell is used. `tool_search` is among them, and scripts run with `sh` can use them too (3.5).
+23. The built-in default preset is named 大肥鱼, and the user can rename it, or name it at the start: it is the user's own character (6.2).
 
 ## 2. What the decisions change
 
@@ -41,11 +44,11 @@ Later the same day the user answered the questions of section 2, corrected the t
 | Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). *(user)* Answers to questions go into the ledger, so they can be cited. A Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself (approved with the evidence review). |
 | S2 (the JSONL is only appended to) | Holds. A reload appends the edited conversation as a new path in the JSONL tree and deletes nothing (5.1). |
 | M2 (the prefix never changes) | Beside a summary and a rewind, a reload is a third way to change what the prompt holds: the prompt keeps everything before the first edited line and goes on from there with the edits and a notice, so only the part after the first edit misses the cache. |
-| M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
+| M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. *(user)* Minimal works through the NL shell, in which the other tools are commands; with `message` and `finish`, which are always on, it is Minimal's only tool (3.5). Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
 | T7 (the model proposes, policy decides) | A high-risk call carries evidence from the ledger, which an automatic review checks (section 4). |
 | T8 (imported content runs only in a sandbox) | Presets and templates are data. They switch on only what the user installed and add no tool source; a template's logic runs only as 6.3.3 says, and an avatar's code rendition only in its sandbox. |
 | New rule T11 | Only the ledger says what the user said (section 4). |
-| Vocabulary | New terms: preset, template, ledger, evidence, context surgery. *(user)* "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *(user)* The preset takes the character pack's place (6.6). |
+| Vocabulary | New terms: preset, template, ledger, evidence, context surgery, the NL shell. *(user)* "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *(user)* The preset takes the character pack's place (6.6). |
 
 Reserved decisions this note asks the user to settle, beside the two non-goals (reserved decision 9), which the user settled by confirming the readings, and the ledger's place at the gateway, which the user chose: presets as new state at the gateway (2); the prompt changes (4); the ledger's keys and checks (1, section 4.4); the formats of the ledger and of presets (3).
 
@@ -84,6 +87,26 @@ The fixed start (0003, section 4.7) is then shared by the sessions of one preset
 - *Proposal:* the tools of a raw MCP server, which has no hints, are classified once, when the server is added, by an automatic pass over their descriptions, and the conversion skill writes real hints. This replaces "unknown risk, so every call asks first", which product rule 11 had already ruled out.
 - *(user, 2026-12-07)* The shell comes in two versions, set in the Tools screen: a sandboxed shell, confined to its workspace, to the network destinations the user allows, and away from the app's credentials, and an unsandboxed one. A cloud node has the sandboxed shell by default, and a node can be set to allow only it, a security policy that protects the server: the unsandboxed shell then does not exist on that node, whatever a preset, a switch, or evidence says. Stage 5 builds the sandbox with what agent harnesses already use: the operating system's sandboxing on a desktop and containers on a server (T8).
 - *Proposal:* a shell has every kind of risk, since a command can do anything, and evidence for every command would stall development work, so the sandboxed shell needs no evidence, as Claude Code's sandboxed shell runs without prompts, while the unsandboxed one counts as high-risk. On the desktop, too, the sandboxed shell is the one switched on by default, and the unsandboxed one is there to switch on.
+
+### 3.5 The NL shell, and Minimal
+
+*(user, 2026-12-07)* Minimal means fewer tools, not fewer abilities. Research finds that a minimal agent with nothing but bash does better, because today's strong models are very capable. Minimal therefore gets a new kind of bash, the NL shell, in which some of the harness's tools are mapped to commands: they are not real programs, but they work exactly like command-line tools, `--help` included, and a `help` command shows how the shell is used. `tool_search` is among them, and scripts run with `sh` can use them too.
+
+Evidence for the first point: [mini-swe-agent](https://mini-swe-agent.com/latest/), by the Princeton and Stanford team behind SWE-bench, has no tool but bash and does not even use the models' tool-calling interface, yet scores above 74% on SWE-bench Verified. Offering tools as code that the model calls from its own programs, loading only the definitions a task needs, is also what Anthropic's [Code execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp) (2025-11-04) describes, with one example falling from 150,000 tokens to 2,000.
+
+The rest of this section is the agent's design, a *proposal* until the user approves it.
+
+- **Three tools.** Minimal's definitions are `message`, `finish`, and the NL shell. `message` and `finish` stay tools, because a bubble streams from `message`'s arguments and only `finish` ends a turn (M5), and they are not commands, so nothing a script runs can speak to the user or end the turn. Every other tool is a command in the shell, and Minimal switches them all on: the core tools, `ask` and `tool_search` among them, with no need for `use_tool`, and the tools of every toolset the user installed.
+- **Two ways to offer tools.** A preset offers its tools as definitions, the usual way (3.3), or through the NL shell, as Minimal does; it is a setting of the preset (6.1), so a preset made from Minimal keeps it. Offered through the shell, tools change no definition when they are switched or installed, only what `help` and `nlt tool_search` list, so the prompt never depends on the catalog (M2).
+- **The shell** is the node's shell, sandboxed or unsandboxed as the settings and the node's policy give (3.4), with NL's commands on its path. It becomes a core tool, `shell` (a working name), in place of the shell in the node's built-in toolsets, so that any preset can send it as a definition and every preset's shell has the commands: Coding agent switches it on with the file tools, and in the user's character it is one core tool among the others.
+- **One command, `nlt`** (a working name), holds all the commands, so that none clashes with a real program. The obvious name, `nl`, is the standard program that numbers lines, which agents use to read files, and tools named `read`, `write`, or `grep` would hide real programs too. The subcommands are the tools' internal names ([tool-system](../../.agents/memory/tool-system.md)) with `__` read as a space: `nlt ask`, `nlt tool_search`, `nlt read /memory/notes.md`, `nlt mcp <server> <tool>`, and `nlt remote desktop3 files read` for `remote__desktop3__files__read`.
+- **The file tools as commands** reach what the shell's own programs may not see: `/memory/`, `/compacts/`, and the session's output folder, which holds the rest of a cut output (M7). `nlt read` and `nlt grep` are how Minimal reads them; `cat` and `grep` are for the files the shell can see.
+- **Like any command-line tool.** `nlt --help`, `nlt <group> --help`, and `nlt <command> --help` print usage made from the definitions: what each command does, its flags, and the examples its definition gives. Arguments are flags (`--question "…"`), a list is a repeated flag, and nested input is JSON, inline or on standard input. Results go to standard output as text, or as JSON with `--json`, and errors to standard error. The exit status says what happened: 0 done, 1 failed, 2 used wrongly, with the usage printed, and a value of its own for a call the policy refused, with the reason.
+- **`help`** is the shell's own, in place of bash's built-in one: what the shell is, the groups of commands there are at that moment, how to find more with `nlt tool_search`, how a high-risk command gives its evidence, and the conventions above. Minimal's instructions explain the shell and say to run `help` first; the list stays out of the instructions, so that they never change (M2).
+- **Scripts and pipes.** `nlt` is a program on the shell's path, so `sh script.sh`, pipes, loops, and command substitution use it like any other. It is a thin launcher: it hands its arguments and input to the harness over the session's own authenticated channel (T5), waits, and prints what comes back. The tools run where they always run, and nothing of the harness runs inside the shell. A command waits as its tool does: `nlt ask` shows the question card and returns when the user answers or skips, and no time limit on the shell counts that wait.
+- **The rules of any call.** A command is a call of its tool: switches and locks (3.2), the node's policy, the evidence review, with the evidence given as `--cite L4821 --why "…"` (4.7), and the output threshold (M7) all apply. The session records it as a call of its own inside the shell's call, and the UI shows it as a row inside the shell's row; the model sees only what the shell printed. A command used wrongly fails with its usage, as command-line tools do, and, unlike a call through `use_tool` (M6), needs no definition seen first, since a script cannot have seen one.
+- **Whatever runs in the shell can call them.** A project's test script or a downloaded program can call `nlt` as the character can, so hostile code met in the shell can try what a prompt injection would. The same rules stop it, the evidence review above all, which allows a high-risk call only on the user's own words, and the review also sees which shell command a call came from, so that a payment made from inside a test run looks as out of place as it is.
+- **Where there is no shell.** Where the node that runs a session's tools has none, the NL shell runs in a remote environment (S8) when the account has one, and Minimal is not offered otherwise.
 
 ## 4. The ledger and the automatic review
 
@@ -195,9 +218,9 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 
 ### 6.1 What a preset sets
 
-- Its name, description, author, license, and version.
+- Its name, description, author, license, and version. *Proposal:* a preset with a persona also gives the character's name, which may differ from the preset's.
 - **Instructions:** the preset's part of the system prompt: a persona, a job, or both. It comes after NL's base instructions, which say how the harness works and carry product rules 4 to 6, and it cannot remove them (product rule 7).
-- **Tools:** the switches of section 3 with their locks, and the toolsets' options that are not secret. Toolsets are named by id; one the user has not installed is reported and left out.
+- **Tools:** the switches of section 3 with their locks, the toolsets' options that are not secret, and whether the tools are offered as definitions or as commands of the NL shell (3.5). Toolsets are named by id; one the user has not installed is reported and left out.
 - **Looks:** one or more avatars in the `nl-avatar` format, held inside the preset, each with a name and, if it has one, a season: a range of dates in the Gregorian or the Chinese calendar, so that a Spring Festival outfit moves with the festival. One look is the default, and a seasonal look is worn in its season unless the user picked a look. The pet's mode, light or Live2D, stays the user's setting.
 - **Voice** settings for V1, as the character pack was to have.
 - **Memory** *(user, 2026-12-07)*: each preset chooses whether its sessions read and write the account's memory. *Proposal:* three settings, read and write (the default), read only, or neither, so that a role-play can know the user and still keep its story out.
@@ -209,10 +232,12 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 
 | Preset | Instructions | Tools |
 |---|---|---|
-| Default (默认) | The character as NL ships it, Dafeiyu, with the ball as its look | Every core tool, and the toolsets the user installed |
-| Minimal (极简) | NL's base instructions only | `message`, `ask`, `finish`, and `switch_tool`; everything else off and unlocked, so that a tool costs context only once the work needs it |
-| Coding agent (编码智能体) | A prompt tuned for coding *(user)*: read before editing, test, commit | The file tools, the shell, the web, Context, and a remote environment when the account has one (S8) |
+| 大肥鱼 (Dafeiyu), the default *(user)* | The user's own character, which the user names at the start or renames later *(user)* | Every core tool, the NL shell among them, and the toolsets the user installed |
+| Minimal (极简) | NL's base instructions, and how the NL shell works | `message`, `finish`, and the NL shell, in which every other tool is a command (3.5) *(user)* |
+| Coding agent (编码智能体) | A prompt tuned for coding *(user)*: read before editing, test, commit | The file tools, the NL shell, the web, Context, and a remote environment when the account has one (S8) |
 | Role-play (角色扮演), a template | Role-play guidance, then the persona its questionnaire builds (6.3.6) | `message`, `ask`, and `finish`; no toolsets; `switch_tool` off and locked; memory read only |
+
+*(user, 2026-12-07)* The default preset is the user's own character. It is named 大肥鱼, and the user can name it at the start or rename it later. *Proposal:* the first run asks for the name, with 大肥鱼 filled in. Everything that names the character, such as the question card's title, the composer while a question waits, the notifications, and the pet, uses the name the session's preset gives, or the user's character's when the preset gives none, as with Minimal and Coding agent. The user's character is the user's to edit; the other built-in presets are read-only and change with NL's releases, and the user duplicates one to change it. The user's character has no looks until the user adds some, so it shows the avatar chosen in Settings (6.5), the ball at first.
 
 ### 6.3 Templates: a questionnaire that builds a preset
 
@@ -306,7 +331,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 
 ### 6.5 Where presets live, and how a session uses one
 
-- Presets belong to the account and are kept at the gateway; every device of the account fetches them, as it was to fetch character packs. The default preset is a setting of the account, Default until the user picks another.
+- Presets belong to the account and are kept at the gateway; every device of the account fetches them, as it was to fetch character packs. The default preset is a setting of the account: the user's character until the user picks another.
 - New session starts from the default preset, and its menu, which already offers a device session, lists the presets. A session keeps its preset for life, and its prefix is built from it (M2); a branch and a carry-on keep the source's preset.
 - *Proposal:* the pet shows the look of the session it speaks for, and its Avatar menu lists that preset's looks. A preset without looks leaves the avatar chosen in Settings, as now.
 
@@ -320,14 +345,16 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 
 - **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
 - **Stage 2:** the ledger at the gateway (4.4): its log, the ledger key, signed heads, receipts, and proofs; each device's key at enrollment; the comparison of heads between devices.
-- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree.
-- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one.
+- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with the user's character; `switch_tool`; context surgery and the cache check over the JSONL tree.
+- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one; the NL shell, with `nlt` and `help`; Minimal and Coding agent.
 - **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 
 ## 8. Screens
 
 For the UI note, after approval:
 
+- **First run:** meeting the character includes naming it, with 大肥鱼 filled in (6.2).
+- **The character's name**, wherever the interface names the character, is the session's (6.2).
 - **New session:** its menu lists the presets, the default first.
 - **Presets**, in place of Character: the presets, with the default marked; Set as default, Edit (instructions, switches and locks, looks), Duplicate, Export, and Delete; New from template, which opens the template's questionnaire with the preview beside it (6.3.4); Edit answers and Update on a preset made from a template; Import, for a preset or a template.
 - **Tools:** each switch with its lock, each toolset's options, and, on a tool with a risk hint, "Needs your words" (需要你的原话), on by default.
@@ -342,6 +369,7 @@ For the UI note, after approval:
 - How many surrounding entries the reviewer reads, and how the pass that marks entries about permission stays cheap enough to run over every entry.
 - Whether the core file tools need evidence outside some folders.
 - Whether a voice a device hears belongs in the ledger when it may be another member of the household (the parked idea of telling them apart).
+- The NL shell's names, flags, and exit statuses, and whether it keeps its working directory and environment from one call to the next, as Claude Code's shell keeps its directory, or starts each call afresh, as mini-swe-agent does (Stage 5).
 - How long a device waits to hear from the account's other devices before it warns (4.4).
 - The library for the log, one that implements RFC 9162's tree, chosen in Stage 2 (E8).
 - The exact formats: the entry and its signature (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` and `template.json` (Stages 3 and 6).

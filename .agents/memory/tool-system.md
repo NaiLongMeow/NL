@@ -1,6 +1,6 @@
 ---
 name: tool-system
-description: Recall before designing or implementing the harness's tools, tool search, toolsets, tool switches, MCP support, remote tool calls, the message, ask, and finish tools, built-in agents, risk hints and evidence, or how tool calls are named and shown in the UI.
+description: Recall before designing or implementing the harness's tools, tool search, toolsets, tool switches, MCP support, remote tool calls, the message, ask, and finish tools, built-in agents, risk hints and evidence, the NL shell, or how tool calls are named and shown in the UI.
 metadata:
   type: project
   scope: The harness core's tool surface on every node and provider, NL toolsets, MCP servers, and how tool calls appear in every UI
@@ -56,6 +56,7 @@ The core tools (working names; the Stage 3 design note fixes names and schemas):
 - Three layers: what the user installed (with each toolset's options, from its manifest), what the session's preset switched on, and what the character switched with `switch_tool`, for that session only. `message` and `finish` are always on.
 - A flipped switch changes no definition already sent (M2, M6): toolsets are behind `tool_search` and `use_tool` anyway, a core tool switched off fails when called, one switched on mid-session is called through `use_tool`, and the next compaction builds the definitions from the switches.
 - *(user, 2026-12-07)* A preset or the user can lock a switch, and the character cannot change a locked one.
+- *(user, 2026-12-07)* Minimal means fewer tools, not fewer abilities: research finds that a minimal agent with only bash does better with today's models (mini-swe-agent is one). Minimal gets the NL shell, a bash in which the harness's tools are mapped to commands that work exactly like command-line tools, with `--help` and a `help` command, `tool_search` among them, usable from `sh` scripts. The agent's proposal (0005, section 3.5): Minimal's definitions are `message`, `finish`, and the shell; every other tool is a subcommand of one launcher, `nlt` (not `nl`, the standard program that numbers lines), which hands the call to the harness, so every rule of a tool call still applies; the shell becomes a core tool in place of the shell toolset's.
 - *(user, 2026-12-07)* The shell comes sandboxed and unsandboxed, as a setting; a cloud node has the sandboxed one by default, and a node can be set to allow only it, to protect the server, in which case it offers no other.
 - Proposals: a call of a tool with a risk hint carries evidence in `use_tool`'s envelope, and the user can turn that off per tool, never per call; the sandboxed shell needs no evidence and the unsandboxed one counts as high-risk; built-in toolsets Context (context surgery and the cache check) and Ledger (search and read the user's words).
 
