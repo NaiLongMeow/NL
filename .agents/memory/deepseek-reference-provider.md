@@ -24,7 +24,7 @@ Read on 2026-12-06 (https://api-docs.deepseek.com/quick_start/pricing, https://a
 
 Measured by others (read 2026-12-07): the FreeHand paper (arXiv 2612.02442, Table 7) ran a self-hosted DeepSeek V4.1 Flash on Terminal-Bench 4 for 5 rounds. DeepSeek's own harness, deepseek-ai/deepseek-harness 0.2.2rc2, scored 28.9% and FreeHand's bash-only harness 23.8%, the rounds spreading by 6 to 7 points, while FreeHand beat every first-party harness with frontier models; the paper counts the Flash result as qualitative. NL has not read DeepSeek's harness (the paper cites release dsh 0.2.3-alpha.2, 2026-11-22).
 
-**Why:** The user's choice, stated on 2026-11-16. The user gave no reasons. The documented facts above shaped the tool system: DeepSeek has no native tool search, and NL calls every tool beyond the core through use_tool on every provider (M6, [[tool-system]]).
+**Why:** The user's choice, stated on 2026-11-16. The user gave no reasons. The documented facts above shaped the tool system: DeepSeek has no native tool search, and NL calls every tool beyond the core through tool_use on every provider (M6, [[tool-system]]).
 
 **How to apply:** Build each provider interface for DeepSeek first, behind the interface that E5 in [[architecture-invariants]] requires. Size the harness for a small, fast main model: few tools, plain instructions, short prompts. A minimal harness that wins with frontier models may lose with it, as FreeHand's did, so measure before making one the default. The speech APIs and the open items above (argument streaming, parallel calls) are unverified; read the documentation of the version in use when the work starts, and do not write calls from memory (E8).
 

@@ -75,7 +75,7 @@ Use these words with these meanings in contracts, code, and docs. Do not coin sy
 | Branch | A new session that the user starts with a copy of another session's conversation; unlike a fork, it goes on as a session of its own | 分支 |
 | Compact | A summary that stands in for a conversation: made at the context limit and at close, and the thing another node carries on from | 压缩（compact） |
 | Capability | Something a node declares it can do for others | 能力 |
-| Toolset | A named group of related tools in NL's toolset format; an MCP server used directly counts as one. The model finds tools with tool_search and calls them through use_tool (M6). Every tool and toolset can be switched on and off, and the character can flip the switches (user, 2026-12-07) | 工具集 |
+| Toolset | A named group of related tools in NL's toolset format; an MCP server used directly counts as one. The model finds tools with tool_search and calls them through tool_use (M6). Every tool and toolset can be switched on and off, and the character can flip the switches (user, 2026-12-07) | 工具集 |
 | Built-in agent | A built-in kind of sub-agent with its own instructions, such as the tool search agent (the tool finder until 2026-12-07). Called "preset agent" until 2026-12-07, when 预设 came to mean presets and the user renamed it | 内置 agent |
 | Sub-agent | A session the character starts for one bounded task, which works for its caller in a context of its own and returns its result to it, unlike a dispatched task, which belongs to the session that runs it; it shows under its preset's display, or as `Agent(<task description>)`, may nest, keeps its own JSONL, and may run on another node, through that node's own sub-agent tool, while `remote_agent`, one resident tool, gives a task to a session there (user, 2026-12-07) | 子代理 |
 | Preset | What a session starts from: its instructions (a persona, a job, or both), its tool switches, and its looks. The user picks a default, which New session uses. The built-in default is the user's own character, named 大肥鱼 until the user names it (user, 2026-12-07) | 预设 |
@@ -86,7 +86,7 @@ Use these words with these meanings in contracts, code, and docs. Do not coin sy
 | Evidence | Entries of the ledger that the character cites for a high-risk call, which the automatic review checks (T7, user 2026-12-07) | 依据 |
 | Context surgery | The character editing a copy of its context and reloading it, with a note the reload must carry (user, 2026-12-07) | 上下文手术 |
 | Remote tool call | Using a tool that lives on another node; short, answered at once | 远程工具调用 |
-| Task | Work dispatched to a session, on this node or a remote one, which runs it as its own and reports the result | 任务 |
+| Task | Work dispatched to a session, on this node or a remote one, which runs it as its own and reports the result. *(2026-12-07)* The word has two more uses, as in Claude Code: an item of the task list that the `tasks` toolset keeps, and a background task (a command, sub-agent, or monitor running in the background); say which | 任务 |
 | Cue | A renderer-independent expression signal: an emotion, listening, thinking, speaking, a gesture | 表现提示 |
 | Avatar | What the character looks like on a screen: the built-in ball, or an avatar pack the user added | 形象 |
 | Avatar pack | A folder with `avatar.json` and the files it names (images, a Live2D model, or a page with scripts that runs sandboxed) that maps cues to art, in the format published with the `nl-avatar` skill | 形象包 |
