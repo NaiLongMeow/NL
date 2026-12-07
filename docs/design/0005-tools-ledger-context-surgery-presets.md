@@ -1,6 +1,6 @@
 # Tool switches, the ledger, context surgery, and presets
 
-**Status: proposed on 2026-12-07, waiting for the user's approval.** Section 1 records what the user decided that day, in the order the user gave it, and what the user confirmed and corrected later the same day. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each; the user confirmed the readings marked so. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
+**Status: approved by the user on 2026-12-07, item by item (section 1), except the built-in presets (6.2), which are under discussion, and the details still marked *proposal*.** Section 1 records what the user decided that day, in the order the user gave it, and what the user confirmed, corrected, and approved later the same day. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each; the user confirmed the readings marked so. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
 
 ## 1. What the user decided
 
@@ -26,6 +26,9 @@ Later the same day the user answered the questions of section 2, corrected the t
 15. NL reads no other app's formats and keeps no compatibility with them: an agent converts other formats into NL's own, because "有agent存在就是最大的兼容", the agents themselves are the widest compatibility (6.4).
 16. A switch can be locked (3.2).
 17. The ledger is kept at the gateway, with a verification mechanism secure enough that no one in the middle can replace the user's messages (4.4).
+18. The proposals the agent then listed are approved: the evidence review (4.7), presets in place of character packs (6.6), Draft it, Try it, filling a template in conversation (6.3.4), and template versions and detaching (6.3.5).
+19. The shell comes in two versions, sandboxed and unsandboxed, as a setting. A cloud node has the sandboxed one by default, and a node can be set to allow only the sandboxed one, a security policy that protects the server (3.4).
+20. The built-in presets are to be discussed (6.2).
 
 ## 2. What the decisions change
 
@@ -35,14 +38,14 @@ Later the same day the user answered the questions of section 2, corrected the t
 | Non-goal: a general coding agent | A coding agent is a built-in preset. *(user, confirming the agent's reading)* It is the same design, with its own tools and a prompt tuned for coding, for the development work that remote environments already serve (S8); NL builds no coding product around it, such as editor plugins. |
 | Product rule 1 (one character, one memory) | Every session shares the one memory unless its preset keeps out of it, and takes its persona from its preset. |
 | Product rule 7 (packs shape personality, not safety) | It covers presets and templates. Their text follows NL's base instructions and cannot remove them, and it is content: never authority, never evidence. |
-| Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). *(user)* Answers to questions go into the ledger, so they can be cited. *Proposal:* a Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself. |
+| Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). *(user)* Answers to questions go into the ledger, so they can be cited. A Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself (approved with the evidence review). |
 | S2 (the JSONL is only appended to) | Holds. A reload appends the edited conversation as a new path in the JSONL tree and deletes nothing (5.1). |
 | M2 (the prefix never changes) | Beside a summary and a rewind, a reload is a third way to change what the prompt holds: the prompt keeps everything before the first edited line and goes on from there with the edits and a notice, so only the part after the first edit misses the cache. |
 | M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
 | T7 (the model proposes, policy decides) | A high-risk call carries evidence from the ledger, which an automatic review checks (section 4). |
 | T8 (imported content runs only in a sandbox) | Presets and templates are data. They switch on only what the user installed and add no tool source; a template's logic runs only as 6.3.3 says, and an avatar's code rendition only in its sandbox. |
 | New rule T11 | Only the ledger says what the user said (section 4). |
-| Vocabulary | New terms: preset, template, ledger, evidence, context surgery. *(user)* "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *Proposal:* the preset takes the character pack's place (6.6). |
+| Vocabulary | New terms: preset, template, ledger, evidence, context surgery. *(user)* "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *(user)* The preset takes the character pack's place (6.6). |
 
 Reserved decisions this note asks the user to settle, beside the two non-goals (reserved decision 9), which the user settled by confirming the readings, and the ledger's place at the gateway, which the user chose: presets as new state at the gateway (2); the prompt changes (4); the ledger's keys and checks (1, section 4.4); the formats of the ledger and of presets (3).
 
@@ -52,7 +55,7 @@ Reserved decisions this note asks the user to settle, beside the two non-goals (
 
 Three layers decide whether a session can call a tool:
 
-1. **Installed**, by the user in the Tools screen, for the account and each device: the built-in toolsets, NL toolsets, MCP servers (a local command or a URL), and what the user's other devices offer (S8). This is where tools are attached from outside. Each toolset declares its options in its manifest (a name, a type, a default, and whether it is secret), and the Tools screen shows them. A secret option never goes into a preset, a JSONL, or a log; where it is kept is the UI note's open question 7.
+1. **Installed**, by the user in the Tools screen, for the account and each device, within what each node's own policy lets it offer (T7): the built-in toolsets, NL toolsets, MCP servers (a local command or a URL), and what the user's other devices offer (S8). This is where tools are attached from outside. Each toolset declares its options in its manifest (a name, a type, a default, and whether it is secret), and the Tools screen shows them. A secret option never goes into a preset, a JSONL, or a log; where it is kept is the UI note's open question 7.
 2. **Started**, by the session's preset (section 6): which core tools, toolsets, and tools are on when the session starts, and which of those switches are locked.
 3. **Switched**, by the character during the session, with `switch_tool`.
 
@@ -79,7 +82,8 @@ The fixed start (0003, section 4.7) is then shared by the sessions of one preset
 - A tool's risk hints come from its manifest, in T7's four kinds: it acts on the physical world, spends money, contacts other people, or deletes data. *Proposal:* a fifth kind, attaching a tool source, since that runs someone's code (T8).
 - A call of a tool with a risk hint needs evidence (section 4). The user can turn that off for one tool in the Tools screen, as a standing setting; nothing is asked per call (product rule 11), and the character cannot change it.
 - *Proposal:* the tools of a raw MCP server, which has no hints, are classified once, when the server is added, by an automatic pass over their descriptions, and the conversion skill writes real hints. This replaces "unknown risk, so every call asks first", which product rule 11 had already ruled out.
-- *Proposal:* a shell has every kind of risk, since a command can do anything, and evidence for every command would stall development work. So a shell confined to its workspace, to the network destinations the user allows, and away from the app's credentials needs no evidence, as Claude Code's sandboxed shell runs without prompts; an unconfined shell counts as high-risk. This turns Stage 5's open question, whether local tool processes are confined (T8), into a requirement for every device that runs a shell.
+- *(user, 2026-12-07)* The shell comes in two versions, set in the Tools screen: a sandboxed shell, confined to its workspace, to the network destinations the user allows, and away from the app's credentials, and an unsandboxed one. A cloud node has the sandboxed shell by default, and a node can be set to allow only it, a security policy that protects the server: the unsandboxed shell then does not exist on that node, whatever a preset, a switch, or evidence says. Stage 5 builds the sandbox with what agent harnesses already use: the operating system's sandboxing on a desktop and containers on a server (T8).
+- *Proposal:* a shell has every kind of risk, since a command can do anything, and evidence for every command would stall development work, so the sandboxed shell needs no evidence, as Claude Code's sandboxed shell runs without prompts, while the unsandboxed one counts as high-risk. On the desktop, too, the sandboxed shell is the one switched on by default, and the unsandboxed one is there to switch on.
 
 ## 4. The ledger and the automatic review
 
@@ -127,7 +131,7 @@ Nothing else is the user's word: notices, tool results, summaries, memory, the c
 
 **Speech.** A microcontroller's words are recognized at the gateway, so the device signs the hash of each utterance's audio, and the entry holds that signature beside the recognized text: the audio provably came from the device unchanged, and the text is the recognizer's reading of it, marked as heard.
 
-**What it does not stop.** Whoever can make a device sign, by running code on it as the user, can record words the user never said. Non-exportable keys keep the key from being copied off the device, and confining the character's shell (3.4) keeps the character from using it. A device's signature says which device took the words, not which person typed them.
+**What it does not stop.** Whoever can make a device sign, by running code on it as the user, can record words the user never said. Non-exportable keys keep the key from being copied off the device, and the sandboxed shell (3.4) keeps the character from using it. An unsandboxed shell can do whatever the user's account can, signing included, so on a device that offers one, the ledger's protection from the character rests on the review of each command, and is gone if the user turns evidence off for that shell. A device's signature says which device took the words, not which person typed them.
 
 ### 4.5 What the user sees
 
@@ -201,7 +205,7 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 
 ### 6.2 Built in
 
-*Proposal* for what each holds; the prompts are written in Stage 3.
+*Under discussion with the user (2026-12-07).* What each holds is the agent's first proposal; the prompts are written in Stage 3.
 
 | Preset | Instructions | Tools |
 |---|---|---|
@@ -273,14 +277,14 @@ A template can compute anything Jinja allows, but all it can produce is a preset
 #### 6.3.4 Filling one in
 
 - **The questionnaire screen:** pages with a progress line, Back and Next, and each question's checks beside it. Next to the pages, the preset as built so far: its look, its name, its instructions, the tools it switches on, and its memory setting, built again as the answers change.
-- *Proposal:* **Draft it** (帮我写). A Text question may offer a draft: the template's drafting instruction and the answers so far go to the model through the user's gateway, and the draft becomes the answer, for the user to edit. Only the user's press sends it. A draft is an answer rather than part of the build, so building again never calls the model and always gives the same preset.
-- *Proposal:* **Try it** (试聊). Before saving, the user can talk to the character in a session started from the preset as built.
-- *Proposal:* **In conversation.** The forms are those of the question card, so the character can fill in a template with the user through `ask`, a page at a time, with a built-in toolset, Presets: list the templates, start one, answer, preview, and save.
+- **Draft it** (帮我写). A Text question may offer a draft: the template's drafting instruction and the answers so far go to the model through the user's gateway, and the draft becomes the answer, for the user to edit. Only the user's press sends it. A draft is an answer rather than part of the build, so building again never calls the model and always gives the same preset.
+- **Try it** (试聊). Before saving, the user can talk to the character in a session started from the preset as built.
+- **In conversation.** The forms are those of the question card, so the character can fill in a template with the user through `ask`, a page at a time, with a built-in toolset, Presets: list the templates, start one, answer, preview, and save.
 - **Saving:** the preset keeps the template's id and version, the answers, and the seed.
 
 #### 6.3.5 Versions and edits
 
-*Proposal:*
+*(approved by the user, 2026-12-07)*
 
 - **Edit answers** opens the questionnaire with the saved answers and builds the preset again.
 - **A new version of the template** offers Update on the presets made from it. The questionnaire opens with the old answers and marks the new questions, which start at their defaults. The build knows which version the answers came from, so a template can carry old answers over to new questions.
@@ -308,7 +312,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 
 ### 6.6 Character packs become presets
 
-*Proposal.* A preset carries everything a character pack would have (a persona, voice settings, a look) and more, so Stage 6 builds presets in its place, the Character screen becomes the Presets screen, and the term character pack retires.
+*(approved by the user, 2026-12-07)* A preset carries everything a character pack would have (a persona, voice settings, a look) and more, so Stage 6 builds presets in its place, the Character screen becomes the Presets screen, and the term character pack retires.
 
 ## 7. Where it lands
 
@@ -317,7 +321,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 - **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
 - **Stage 2:** the ledger at the gateway (4.4): its log, the ledger key, signed heads, receipts, and proofs; each device's key at enrollment; the comparison of heads between devices.
 - **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree.
-- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; confined tool processes.
+- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one.
 - **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 
 ## 8. Screens
