@@ -59,6 +59,8 @@ Later the same day the user answered the questions of section 2, corrected the t
 48. No tool's prompt may contain a workflow requirement, so that it does not sway the agent's judgment; the rules on prompts say so (M1).
 49. `context_info` is a core tool, and it also shows the tokens of the marked stretches (5.4).
 50. The character calls the tool finder directly, saying in words what kind of tool it wants or what problem it has to solve, as in `ToolFinder(浏览器工具)`, `ToolFinder(我需要查看用户的心跳)`, and `ToolFinder(我需要控制无人机起飞并买一瓶饮料给用户喝，并插上吸管)` (3.8).
+51. Every tool and toolset has a display, since what a tool is called differs from what the UI shows: the built-in ones come with theirs, and external tools and toolsets need theirs too. A display may be more than a name, since some tools ask for a description only so that it can be shown and some show data of their own: it may be a template with placeholders, like the `%s` of a format string (3.9).
+52. `tool_search` stays: it and the tool finder are different kinds of tool. The finder is a sub-agent that thinks less, to finish quickly, and where several models are configured it runs on the one positioned as the fast kind, a flash, haiku, or luna model. Whether the name "finder" is ambiguous is the user's question, open (3.8; section 9).
 
 ## 2. What the decisions change
 
@@ -174,11 +176,24 @@ The tool finder is the built-in agent that explores the catalog in a context of 
 
 *Proposal:*
 
-- **The tool.** `tool_finder`, shown as `ToolFinder` with the need as its key argument, as in the examples, and `n_tool_finder` in the built-in shell. Since the character calls it directly, it is a core tool. Its one argument, `need`, is the character's own words, in any language.
+- **The tool.** `tool_finder`, shown as `ToolFinder` (whether the name is ambiguous is open, section 9) with the need as its key argument, as in the examples, and `n_tool_finder` in the built-in shell. Since the character calls it directly, it is a core tool. Its one argument, `need`, is the character's own words, in any language.
 - **What the finder does.** It reads the need as a kind of tool, an ability, or a problem, and splits a problem into the abilities it takes: for the drone, flying it, buying the drink and paying for it, bringing it to the user, and putting in the straw. It looks for each in the catalog as it stands: the node's built-in toolsets, other nodes' toolsets while they are online, the microcontrollers' affordances among them, installed NL toolsets, and MCP servers. It calls none of the tools it finds.
 - **What it returns.** For each ability, the tools that provide it, each with its display name, its node, and a line on what it does, and the definitions of those that fit best, which then count as seen (M6), so that `use_tool` calls them at once; then the abilities that nothing in the catalog provides, named as such, so that the character can tell the user what is missing. It says which tool does what, and nothing about the order in which to use them (M1). The output threshold bounds it as it bounds any result (M7).
 - **Finding allows nothing.** Every call the character then makes passes the policy, and a high-risk one, such as paying for the drink, needs its evidence (4.7).
-- **Beside `tool_search`.** Each description states its cost as a fact (M1): the finder runs an agent, which takes seconds and the tokens of a short run, and `tool_search` matches words against names and descriptions at once and runs no model.
+- **How it runs** *(user)*. The tool finder is a sub-agent that thinks less than the main agent, to finish quickly, and where the user has configured several models it runs on the one positioned as the fast kind, such as a flash, haiku, or luna model. *Proposal:* the settings let the user mark which configured model is the fast one, and without one the finder runs on the session's model; how much less it thinks is set per provider in Stage 5, as an effort level or a mode.
+- **Beside `tool_search`** *(user: it stays, as the two are different kinds of tool)*. Each description states what its tool costs, as a fact (M1): the finder runs a sub-agent on a fast model, which takes seconds and a few tokens, and `tool_search` matches words against names and descriptions at once and runs no model.
+
+### 3.9 Displays
+
+*(user, 2026-12-07)* What a tool is called differs from what the UI shows, so every tool and toolset has a display: the built-in ones come with theirs, and external tools and toolsets need theirs too. A display may be more than a name: some tools ask for a description only so that it can be shown, as `shell` does (3.5), and some show data of their own, so a display may be a template with placeholders for the call's data, like the `%s` of a format string.
+
+*Proposal:*
+
+- **A display is a template.** Its placeholders name the call's arguments, as `{{ need }}` and `{{ description }}` do; once the call returns, the fields of a structured result as well; and, for the built-in tools, a few values the harness supplies, such as the display of the shell a `shell` call ran in (3.7). So `ToolFinder({{ need }})`; `{{ shell_display }}({{ description }})`, shown as `Bash(Run the tests)`; `Web.Search("{{ query }}"){% if result %} · {{ result.count }} results{% endif %}`; and a heart-rate tool's `HeartRate{% if result %}: {{ result.bpm }} bpm{% endif %}`. The placeholders have names, where `%s` has none, because a call's arguments have names. The template language is the one templates already use, Jinja (6.3.2), held to expressions, filters, and `if`, so that a display runs nothing else; filters shorten what is long, such as a path to its last part.
+- **It takes in the display name, the key argument, and the short result** that the tool rows show (ui.md 4.4) and the toolset format holds ([tool-system](../../.agents/memory/tool-system.md)). `Toolset.Tool` in PascalCase with the key argument *(user, 2026-11-18)* stays the style in which the built-in tools' displays are written. A toolset's display is plain text, such as `Docs`. The localized activity text of the working indicator (ui.md 4.7) may use the same placeholders.
+- **NL composes the rest.** A tool of another node shows behind `Remote(<node>)`, and a raw MCP tool behind `MCP(<server>)`, as now; a tool's own display cannot change those parts.
+- **External tools.** An NL toolset's manifest gives its displays, and the skill that converts an MCP server writes them. A raw MCP tool shows the `title` the protocol lets a server give it (the `Tool` type of the MCP client in OpenAI's Codex, `codex-rs/protocol/src/mcp.rs`, read 2026-12-07), or else its name as it is, as a shell without a display does (3.7). The user, or the character for the user, can set the display of any tool or toolset, the built-in ones included, in the Tools screen.
+- **Only shown.** A display lives in the UI and never in the model's context, so it costs no tokens and leaves the prefix alone (M2). It renders as plain text, never markup, cut at a length, and one that fails to render shows the tool's name as it is. The detail view shows the real name and arguments, and the automatic review reads those, never a display (4.7). Displays stay English in both UI languages, as display names do (ui.md 4.4).
 
 ## 4. The ledger and the automatic review
 
@@ -428,7 +443,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 
 - **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
 - **Stage 2:** the ledger at the gateway (4.4): its log, the ledger key, signed heads, receipts, and proofs; each device's key at enrollment; the comparison of heads between devices.
-- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with the user's character; `switch_tool`; context surgery and the cache check over the JSONL tree; the context information tool.
+- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with the user's character; `switch_tool`; context surgery and the cache check over the JSONL tree; the context information tool; displays as templates, the built-in tools' first (3.9).
 - **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one; the `shell` tool and the shells setting, the user's own shells included; the built-in shell with the tools as commands, `help`, the keys of shell calls, and the backoff; the Settings toolset; Minimal and Coding agent; the tool finder, called with `ToolFinder` (3.8).
 - **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 - **Stage 7:** the built-in shell inside the phone apps, if a trial shows it works (3.7).
@@ -458,6 +473,7 @@ For the UI note, after approval:
 - Whether commands named like classic programs, such as `grep`, take those programs' common flags, so that habits carry over (3.6).
 - The backoff's numbers: its first wait, its cap, and how long a command waits for a suspended phone (3.6).
 - The privilege-escalation toolset the user announced, the character's way out of the sandbox: its tools, and the evidence they need (3.4).
+- The tool finder's name, which the user asked about: beside `tool_search`, `ToolFinder` may read as a second search tool, and Finder is also the name of macOS's file manager, while the tool is a sub-agent that explores the catalog and recommends (3.8).
 - How long a device waits to hear from the account's other devices before it warns (4.4).
 - The library for the log, one that implements RFC 9162's tree, chosen in Stage 2 (E8).
 - The exact formats: the entry and its signature (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` and `template.json` (Stages 3 and 6).
