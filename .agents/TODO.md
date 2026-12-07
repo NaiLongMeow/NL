@@ -35,6 +35,7 @@ Outstanding work. Stages, exit criteria, spikes, and budgets are in [plan/roadma
 
 ## Later, by stage
 
+- [ ] Stage 5 or later, possibly by a contributor: measure the agent's level on a benchmark with and without the `n_` prefix on the built-in shell's tool commands; the benchmark is chosen then (user, 2026-12-07; [0005](../docs/design/0005-tools-ledger-context-surgery-presets.md), section 3.6).
 - [ ] Stages 3 and 4: settle the open points in [memory/distributed-design.md](memory/distributed-design.md) in those stages' design notes.
 - [ ] V2 (device track): generate the device faces' Rust constants from design/tokens.json during the firmware build ([UI design](../docs/design/ui.md), section 11; [generated-files](memory/generated-files.md)).
 - [ ] Stage 7 (the phone, deferred by the user on 2026-12-05 until the desktop runs complete with the cloud): the phone screens as shells, starting with one `[pattern]` screen with widget and golden tests; messages that arrive in the background show beside the floating pet when the user turned it on (Android only; iOS has no floating windows) and as system notifications otherwise, on by default with a switch (UI design note, 4.14; the desktop does this in apps/desktop/src/app/background.ts).
