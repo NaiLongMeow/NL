@@ -22,6 +22,8 @@ Later the same day the user answered the questions of section 2 and corrected th
 11. Answers to questions go into the ledger.
 12. "Preset agent" is renamed "built-in agent" (内置 agent).
 13. A template is not a preset with blanks: it builds a preset through complex logic from what the user answers, as in a questionnaire, with several forms of input, and it needs careful thought (6.3).
+14. A template's logic is written in Jinja (6.3.2).
+15. NL reads no other app's formats and keeps no compatibility with them: an agent converts other formats into NL's own, because "有agent存在就是最大的兼容", the agents themselves are the widest compatibility (6.4).
 
 ## 2. What the decisions change
 
@@ -218,9 +220,9 @@ The forms of a question (ui.md 4.13), so that a questionnaire looks and works li
 
 A page holds a few questions, as a Several question does. A page or a question shows only while its condition holds, and a page can repeat for each row of a List.
 
-#### 6.3.2 The logic, and the choice for the user
+#### 6.3.2 The logic, in Jinja
 
-Whatever language it is written in, a template's logic:
+A template's logic:
 
 - decides which pages and questions show, from the answers so far;
 - fills in defaults and option lists from earlier answers;
@@ -229,7 +231,7 @@ Whatever language it is written in, a template's logic:
 - computes the preset's values: switches, locks, looks, seasons, memory;
 - picks at random where the template offers it ("Surprise me"), from a seed kept with the answers, so that building again gives the same preset.
 
-Two languages fit, and which one is the user's choice:
+Two languages fitted, and the user chose Jinja *(user, 2026-12-07)*. The comparison the choice was made on:
 
 | | A template language: Jinja | A script: JavaScript |
 |---|---|---|
@@ -240,11 +242,11 @@ Two languages fit, and which one is the user's choice:
 | What it adds to NL | A small library, also built to WebAssembly for the skill | A JavaScript engine and a WebAssembly runtime on every end that fills templates |
 | Who already writes it | Prompt writers: the chat templates of open models are Jinja | Every programmer and coding agent |
 
-*Proposal:* Jinja. Building a preset is composing text and choosing values, which a template language is made for, and its safety then needs no sandbox of NL's own. If templates outgrow it, scripts can come later as a second kind of build, without breaking the templates written in Jinja (P4).
+The agent's reasons for recommending it: building a preset is composing text and choosing values, which a template language is made for, and its safety then needs no sandbox of NL's own. If templates ever outgrow it, scripts could come later as a second kind of build without breaking the templates written in Jinja (P4), but that would be a new decision.
 
-#### 6.3.3 Safety, whichever language
+#### 6.3.3 Safety
 
-A template can compute anything its language allows, but all it can produce is a preset, and a preset can do no more than one imported as a file (6.4): the logic adds expressiveness, not authority. It sees only the answers, the template's own material, and what the user picked in a Look, Tools, or Preset question (a picked preset's contents, secrets excluded; the ids and names of tools and avatars). It runs where the template is filled in, in the desktop's backend or in the harness of the session filling it, with limits on computation, memory, and the size of what it builds, and what it builds passes the checks an imported preset passes.
+A template can compute anything Jinja allows, but all it can produce is a preset, and a preset can do no more than one imported as a file (6.4): the logic adds expressiveness, not authority. It sees only the answers, the template's own material, and what the user picked in a Look, Tools, or Preset question (a picked preset's contents, secrets excluded; the ids and names of tools and avatars). It runs where the template is filled in, in the desktop's backend or in the harness of the session filling it, with fuel limiting its computation and memory, and a limit on the size of what it builds, and what it builds passes the checks an imported preset passes.
 
 #### 6.3.4 Filling one in
 
@@ -274,6 +276,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 - Imported presets and templates are data (T8): no commands and no tool sources; a template's logic runs only as 6.3.3 says, and an avatar's code rendition only in its sandbox. A preset can switch on only what the user has installed, and its text is never the user's word (section 4). That is what keeps an imported preset with every tool on and hostile instructions from spending the user's money.
 - Each preset and each look records its author and license, and the screens show them. Whoever shares a preset answers for the rights to its looks; the Live2D runtime is never inside one (product rule 9, [avatar-packs](../../.agents/memory/avatar-packs.md)).
 - Sharing is by file. NL builds no registry or marketplace (non-goal).
+- *(user, 2026-12-07)* NL reads these formats and no others. A character card from a role-play app, a prompt collection, or anything else is converted into a preset or a template by an agent, which the `nl-preset` skill teaches the format, as `nl-avatar` does for avatars. NL keeps no importer and no compatibility layer for other apps' formats.
 
 ### 6.5 Where presets live, and how a session uses one
 
@@ -293,7 +296,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 - **Stage 2:** the ledger's store and its append call at the gateway, and each device's signing key at enrollment.
 - **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree.
 - **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; confined tool processes.
-- **Stage 6:** templates, with the questionnaire and its forms, the logic in the language the user chooses, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
+- **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 
 ## 8. Screens
 
@@ -308,9 +311,7 @@ For the UI note, after approval:
 
 ## 9. Open points
 
-- The template language, Jinja or JavaScript (6.3.2): the user's choice.
 - The limits on a template's computation, memory, and output, and on the size of its material.
-- Whether NL should read the character cards that role-play apps such as SillyTavern share, so that a built-in template can turn one into a preset.
 - Who chooses the reviewer's model: the operator, through a binding, or the user.
 - How many surrounding entries the reviewer reads, and how the pass that marks entries about permission stays cheap enough to run over every entry.
 - Whether the core file tools need evidence outside some folders.

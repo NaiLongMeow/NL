@@ -362,7 +362,7 @@ Decided by the user on 2026-12-07, with the agent's design awaiting approval in 
 - **The ledger:** every message the user really sent, archived under a number and a globally unique id and protected against tampering; only it says what the user said (T11).
 - **Evidence:** some high-risk operations cite the user's words as their reason, and an automatic review checks them (T7).
 - **Context surgery:** the character edits a copy of its context and reloads it with a note, and a tool estimates the cache it keeps.
-- **Presets and templates:** a default preset, a preset chosen per session, built-in ones (default, minimal, coding agent, the last with a prompt tuned for coding), each choosing whether its sessions read and write the memory, with several looks per preset; templates, questionnaires in several forms of input whose answers build a preset through complex logic; both shared as files in standard formats. The two non-goals the presets touch were narrowed with the user's confirmation (several characters in one account; a coding agent beyond a preset).
+- **Presets and templates:** a default preset, a preset chosen per session, built-in ones (default, minimal, coding agent, the last with a prompt tuned for coding), each choosing whether its sessions read and write the memory, with several looks per preset; templates, questionnaires in several forms of input whose answers build a preset through complex logic, written in Jinja; both shared as files in standard formats, and no other app's formats read: agents convert them. The two non-goals the presets touch were narrowed with the user's confirmation (several characters in one account; a coding agent beyond a preset).
 
 Still open:
 
