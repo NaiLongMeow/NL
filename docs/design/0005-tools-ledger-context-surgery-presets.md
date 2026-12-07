@@ -1,6 +1,6 @@
 # Tool switches, the ledger, context surgery, and presets
 
-**Status: proposed on 2026-12-07, waiting for the user's approval.** Section 1 records what the user decided that day, in the order the user gave it. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each for the user to confirm. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
+**Status: proposed on 2026-12-07, waiting for the user's approval.** Section 1 records what the user decided that day, in the order the user gave it, and what the user confirmed and corrected later the same day. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each; the user confirmed the readings marked so. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
 
 ## 1. What the user decided
 
@@ -15,24 +15,32 @@
 7. **Templates (模板).** A template has a fixed form with parameters, which the user fills in to make a new preset. Templates can be imported, in a standard format that makes them easy for the community to write and share. A role-play template, for example, opens with basic role-play guidance, has very few tools and no toolsets (a role-play may turn every tool and toolset off), and asks for a persona of several lines, such as a catgirl named 曼波哈基米 who ends her sentences with 喵, loves kaomoji, and, being bad at programming, says C-- for C++, Jvav for Java, and 猫娘体 for 智能体.
 8. **Sharing.** Templates and whole presets can both be imported and shared, both in standard formats. A preset can set the pet's model, Live2D and others, with several to choose from: a catgirl in different outfits, a Christmas special, a Spring Festival special. Many more features can go into the preset format.
 
+Later the same day the user answered the questions of section 2 and corrected the templates *(user, 2026-12-07)*:
+
+9. Each preset chooses whether its sessions read and write the memory.
+10. The coding agent is the same design: a preset with its own tools and a prompt tuned for coding.
+11. Answers to questions go into the ledger.
+12. "Preset agent" is renamed "built-in agent" (内置 agent).
+13. A template is not a preset with blanks: it builds a preset through complex logic from what the user answers, as in a questionnaire, with several forms of input, and it needs careful thought (6.3).
+
 ## 2. What the decisions change
 
 | Rule | What changes |
 |---|---|
-| Non-goal: several characters in one account | Presets give sessions personas of their own, so one account can have several characters at once. *Reading, to confirm:* the account still has one user and one memory; the Default preset is the character; each preset says whether its sessions use the memory (6.1). The non-goal shrinks to several users in one account. |
-| Non-goal: a general coding agent | A coding agent is a built-in preset. *Reading, to confirm:* it is the same harness with development instructions and tools, for the development work that remote environments already serve (S8); NL still builds no coding product around it, such as editor plugins. |
+| Non-goal: several characters in one account | Presets give sessions personas of their own, so one account can have several characters at once. *(user, confirming the agent's reading)* The account keeps one user and one memory, and each preset chooses whether its sessions read and write it (6.1). The non-goal shrinks to several users in one account. |
+| Non-goal: a general coding agent | A coding agent is a built-in preset. *(user, confirming the agent's reading)* It is the same design, with its own tools and a prompt tuned for coding, for the development work that remote environments already serve (S8); NL builds no coding product around it, such as editor plugins. |
 | Product rule 1 (one character, one memory) | Every session shares the one memory unless its preset keeps out of it, and takes its persona from its preset. |
 | Product rule 7 (packs shape personality, not safety) | It covers presets and templates. Their text follows NL's base instructions and cannot remove them, and it is content: never authority, never evidence. |
-| Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). An answer to a question is something the user said, so it enters the ledger and can be cited. *Proposal:* a Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself. |
+| Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). *(user)* Answers to questions go into the ledger, so they can be cited. *Proposal:* a Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself. |
 | S2 (the JSONL is only appended to) | Holds. A reload appends the edited conversation as a new path in the JSONL tree and deletes nothing (5.1). |
 | M2 (the prefix never changes) | Beside a summary and a rewind, a reload is a third way to change what the prompt holds: the prompt keeps everything before the first edited line and goes on from there with the edits and a notice, so only the part after the first edit misses the cache. |
 | M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
 | T7 (the model proposes, policy decides) | A high-risk call carries evidence from the ledger, which an automatic review checks (section 4). |
-| T8 (imported content runs only in a sandbox) | Presets and templates are data. They switch on only what the user installed, and add no tool source and no code but an avatar's sandboxed code rendition. |
+| T8 (imported content runs only in a sandbox) | Presets and templates are data. They switch on only what the user installed and add no tool source; a template's logic runs only as 6.3.3 says, and an avatar's code rendition only in its sandbox. |
 | New rule T11 | Only the ledger says what the user said (section 4). |
-| Vocabulary | New terms: preset, template, ledger, evidence, context surgery. "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *Proposal:* the preset takes the character pack's place (6.6). |
+| Vocabulary | New terms: preset, template, ledger, evidence, context surgery. *(user)* "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *Proposal:* the preset takes the character pack's place (6.6). |
 
-Reserved decisions this note asks the user to settle: lifting the two non-goals (reserved decision 9); the ledger and presets as new state at the gateway (2); the prompt changes (4); a signing key for each device (1); the formats of the ledger and of presets (3).
+Reserved decisions this note asks the user to settle, beside the two non-goals (reserved decision 9), which the user settled by confirming the readings: the ledger and presets as new state at the gateway (2); the prompt changes (4); a signing key for each device (1); the formats of the ledger and of presets (3).
 
 ## 3. Tools
 
@@ -77,7 +85,7 @@ The fixed start (0003, section 4.7) is then shared by the sessions of one preset
 
 ### 4.2 What goes in
 
-Every message the user sends, at the moment it is sent, recorded by the end that took it before the harness sees it: typed in the composer or the pet's input, replied from a notification, given as the answer to a question (the option, the value, the words, Go ahead or Not now with its box), or spoken and then recognized, marked as heard and by which recognizer. Editing a message (ui.md 4.15) sends a new entry, and the old one stays.
+Every message the user sends, at the moment it is sent, recorded by the end that took it before the harness sees it: typed in the composer or the pet's input, replied from a notification, given as the answer to a question (the option, the value, the words, Go ahead or Not now with its box; user, 2026-12-07), or spoken and then recognized, marked as heard and by which recognizer. Editing a message (ui.md 4.15) sends a new entry, and the old one stays.
 
 Nothing else is the user's word: notices, tool results, summaries, memory, the character's messages, a routine's prompt, text a context surgery wrote, the quoted part of a quote (the entry holds the user's own text and names what was quoted), and the content of attached files (the entry holds their hashes).
 
@@ -164,7 +172,7 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 - **Tools:** the switches of section 3 with their locks, and the toolsets' options that are not secret. Toolsets are named by id; one the user has not installed is reported and left out.
 - **Looks:** one or more avatars in the `nl-avatar` format, held inside the preset, each with a name and, if it has one, a season: a range of dates in the Gregorian or the Chinese calendar, so that a Spring Festival outfit moves with the festival. One look is the default, and a seasonal look is worn in its season unless the user picked a look. The pet's mode, light or Live2D, stays the user's setting.
 - **Voice** settings for V1, as the character pack was to have.
-- *Proposal:* **Memory:** whether the preset's sessions read and write the account's memory (the default), only read it, or keep out of it, as a role-play may keep its story out.
+- **Memory** *(user, 2026-12-07)*: each preset chooses whether its sessions read and write the account's memory. *Proposal:* three settings, read and write (the default), read only, or neither, so that a role-play can know the user and still keep its story out.
 - More can come later: readers ignore fields they do not know (P4).
 
 ### 6.2 Built in
@@ -175,18 +183,95 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 |---|---|---|
 | Default (默认) | The character as NL ships it, Dafeiyu, with the ball as its look | Every core tool, and the toolsets the user installed |
 | Minimal (极简) | NL's base instructions only | `message`, `ask`, `finish`, and `switch_tool`; everything else off and unlocked, so that a tool costs context only once the work needs it |
-| Coding agent (编码智能体) | How to work on code: read before editing, test, commit | The file tools, the shell, the web, Context, and a remote environment when the account has one (S8) |
-| Role-play (角色扮演), a template | Role-play guidance, then the persona the user writes | `message`, `ask`, and `finish`; no toolsets; `switch_tool` off and locked; memory read only |
+| Coding agent (编码智能体) | A prompt tuned for coding *(user)*: read before editing, test, commit | The file tools, the shell, the web, Context, and a remote environment when the account has one (S8) |
+| Role-play (角色扮演), a template | Role-play guidance, then the persona its questionnaire builds (6.3.6) | `message`, `ask`, and `finish`; no toolsets; `switch_tool` off and locked; memory read only |
 
-### 6.3 Templates
+### 6.3 Templates: a questionnaire that builds a preset
 
-A template is a preset with blanks: the same format, a list of parameters, and `{{name}}` placeholders in its text. A parameter is one line, several lines, a choice among listed values, a number, or a switch, with a label and a help line in English and Simplified Chinese, a default, and whether it is required. Filling a template makes a new preset that records the template's id and version and the values, so that the user can fill it again or bring it to a new version of the template. A placeholder is replaced by the text given, and nothing more: templates have no conditions, loops, or expressions. NL's own text in a template is English (M1); what the user writes into it may be in any language.
+*(user, 2026-12-07, correcting this note's first version, in which a template was a preset with blanks)* A template builds a preset through logic, which may be complex, from what the user answers in something like a questionnaire, with several forms of input. The user asked for this part to be thought through with care; the rest of this section is the agent's design.
+
+A template has three parts:
+
+- **The questionnaire** (问卷): pages of questions, each in one of the forms below, with its label and help in the template's languages, a default, its checks, and the condition on earlier answers under which it shows.
+- **The build** (合成): the logic that turns the answers into a preset. It composes the instructions from pieces, under conditions and in loops, and computes every other field: the switches and their locks, the looks and their seasons, memory, and voice.
+- **The material** (素材): what the build works with: pieces of text, pictures for options, looks in the `nl-avatar` format, and sample answers for previews and tests.
+
+#### 6.3.1 Forms of input
+
+The forms of a question (ui.md 4.13), so that a questionnaire looks and works like the character's own questions, and a few more that settings need:
+
+| Form | The answer |
+|---|---|
+| Choice | One option or several. An option may have a line of detail and a picture, and Something else is there when the template allows it |
+| Text | Words, in one line or several, with a hint and a length limit; it may offer Draft it (6.3.4) |
+| Either | One of two |
+| Scale | A number from 1 to 5 or from 0 to 10, or a face, with words at both ends |
+| Time | A date, a time, or both, such as a birthday |
+| Switch | On or off |
+| Number | A number in a range, with a step and a unit, as a slider or a field |
+| Color | A color, such as the character's own (ui.md 11) |
+| Picture | A picture the user gives. On its own it makes a light look, since every state falls back to idle (ui.md 10) |
+| Look | One of the template's looks or of the user's avatars, picked by its picture |
+| Tools | Toolsets and tools the user installed, as a checklist |
+| Preset | One of the user's presets, which the build can start from: "my coding agent, with this persona" |
+| List | Rows the user adds, each made of a few of the forms above: the words the character gets wrong, as pairs; friends, each with a name and how the character knows them |
+
+A page holds a few questions, as a Several question does. A page or a question shows only while its condition holds, and a page can repeat for each row of a List.
+
+#### 6.3.2 The logic, and the choice for the user
+
+Whatever language it is written in, a template's logic:
+
+- decides which pages and questions show, from the answers so far;
+- fills in defaults and option lists from earlier answers;
+- checks answers against each other, with a message in the template's words;
+- composes text with conditions, loops, and pieces used in several places;
+- computes the preset's values: switches, locks, looks, seasons, memory;
+- picks at random where the template offers it ("Surprise me"), from a seed kept with the answers, so that building again gives the same preset.
+
+Two languages fit, and which one is the user's choice:
+
+| | A template language: Jinja | A script: JavaScript |
+|---|---|---|
+| How | The questionnaire is data. Conditions, defaults, and checks are Jinja expressions, and the build is Jinja text and expressions | The template carries a module with two functions: one returns the questionnaire for the answers so far, the other builds the preset |
+| What it can express | Conditions, loops, macros, filters, and arithmetic; not general computation, such as reading another app's character file | Anything |
+| Where its safety comes from | The language, which has no way to reach the network, files, or the clock. [MiniJinja](https://docs.rs/minijinja/), a Rust implementation (Apache-2.0), has a `fuel` setting meant to "limit the time and memory that untrusted templates can use" | A sandbox: a pure function in WebAssembly with nothing in or out but its arguments and its result, as [Shopify Functions](https://shopify.dev/docs/apps/build/functions/programming-languages/javascript-for-functions) run merchants' JavaScript compiled with Javy. NL must keep it sound on every end, and loading third-party code is a reserved decision (T8) |
+| Checking a template | Possible without running it: every question labeled, every condition naming an answer that exists | Only by running it |
+| What it adds to NL | A small library, also built to WebAssembly for the skill | A JavaScript engine and a WebAssembly runtime on every end that fills templates |
+| Who already writes it | Prompt writers: the chat templates of open models are Jinja | Every programmer and coding agent |
+
+*Proposal:* Jinja. Building a preset is composing text and choosing values, which a template language is made for, and its safety then needs no sandbox of NL's own. If templates outgrow it, scripts can come later as a second kind of build, without breaking the templates written in Jinja (P4).
+
+#### 6.3.3 Safety, whichever language
+
+A template can compute anything its language allows, but all it can produce is a preset, and a preset can do no more than one imported as a file (6.4): the logic adds expressiveness, not authority. It sees only the answers, the template's own material, and what the user picked in a Look, Tools, or Preset question (a picked preset's contents, secrets excluded; the ids and names of tools and avatars). It runs where the template is filled in, in the desktop's backend or in the harness of the session filling it, with limits on computation, memory, and the size of what it builds, and what it builds passes the checks an imported preset passes.
+
+#### 6.3.4 Filling one in
+
+- **The questionnaire screen:** pages with a progress line, Back and Next, and each question's checks beside it. Next to the pages, the preset as built so far: its look, its name, its instructions, the tools it switches on, and its memory setting, built again as the answers change.
+- *Proposal:* **Draft it** (帮我写). A Text question may offer a draft: the template's drafting instruction and the answers so far go to the model through the user's gateway, and the draft becomes the answer, for the user to edit. Only the user's press sends it. A draft is an answer rather than part of the build, so building again never calls the model and always gives the same preset.
+- *Proposal:* **Try it** (试聊). Before saving, the user can talk to the character in a session started from the preset as built.
+- *Proposal:* **In conversation.** The forms are those of the question card, so the character can fill in a template with the user through `ask`, a page at a time, with a built-in toolset, Presets: list the templates, start one, answer, preview, and save.
+- **Saving:** the preset keeps the template's id and version, the answers, and the seed.
+
+#### 6.3.5 Versions and edits
+
+*Proposal:*
+
+- **Edit answers** opens the questionnaire with the saved answers and builds the preset again.
+- **A new version of the template** offers Update on the presets made from it. The questionnaire opens with the old answers and marks the new questions, which start at their defaults. The build knows which version the answers came from, so a template can carry old answers over to new questions.
+- **Editing a field directly** detaches the preset from its template: it keeps what it has and no longer follows updates, and it says so before the first such edit.
+- **Self-contained:** a template carries everything it uses and needs no other template; pieces are shared within one template.
+
+#### 6.3.6 The built-in role-play template
+
+Its questionnaire asks for the character's name; what it is, as a Choice with pictures; its personality, several picks; how it talks: how it ends its sentences, how often it uses kaomoji (a Scale), and the words it gets wrong, as a List of pairs (C++ said as C--, Java as Jvav, 智能体 as 猫娘体); what it is to the user; its backstory, several lines, with Draft it; whether it remembers the user, for the memory setting; and its looks. The build opens with role-play guidance, composes the persona from the answers, and switches on `message`, `ask`, and `finish` only, with `switch_tool` off and locked. The user's catgirl comes out of this questionnaire rather than out of one box of text.
 
 ### 6.4 The standard format
 
-- A folder with `preset.json`, where a template sets `"kind": "template"` and lists its parameters; the files it names, such as long instructions in a Markdown file; and its looks as `nl-avatar` folders. It is shared as one zip file, and `format` names its version, starting with `nl-preset/1`.
-- Each rule has one implementation, as for avatars ([avatar-packs](../../.agents/memory/avatar-packs.md)): a schema and a checker published with a new agent skill, `nl-preset`, beside `nl-avatar`, with which the community's agents write, check, and install presets, and which the app and the gateway import through, the avatars' file rules included.
-- Imported presets and templates are data (T8): no commands, no tool sources, no scripts but an avatar's sandboxed code rendition. A preset can switch on only what the user has installed, and its text is never the user's word (section 4). That is what keeps an imported preset with every tool on and hostile instructions from spending the user's money.
+- A preset is a folder with `preset.json`, the files it names, such as long instructions in a Markdown file, and its looks as `nl-avatar` folders; `format` names its version, starting with `nl-preset/1`. A template is a folder with `template.json`, which holds the questionnaire and the build, the material they use, and its sample answers, starting with `nl-template/1`. Each is shared as one zip file.
+- Each rule has one implementation, as for avatars ([avatar-packs](../../.agents/memory/avatar-packs.md)): a schema and a checker published with a new agent skill, `nl-preset`, beside `nl-avatar`, with which the community's agents write, check, and install presets and templates, and which the app and the gateway import through, the avatars' file rules included. The skill checks a template by building a preset from each of its sample answers and checking that preset, and shows its questionnaire for a preview.
+- Imported presets and templates are data (T8): no commands and no tool sources; a template's logic runs only as 6.3.3 says, and an avatar's code rendition only in its sandbox. A preset can switch on only what the user has installed, and its text is never the user's word (section 4). That is what keeps an imported preset with every tool on and hostile instructions from spending the user's money.
 - Each preset and each look records its author and license, and the screens show them. Whoever shares a preset answers for the rights to its looks; the Live2D runtime is never inside one (product rule 9, [avatar-packs](../../.agents/memory/avatar-packs.md)).
 - Sharing is by file. NL builds no registry or marketplace (non-goal).
 
@@ -208,14 +293,14 @@ A template is a preset with blanks: the same format, a list of parameters, and `
 - **Stage 2:** the ledger's store and its append call at the gateway, and each device's signing key at enrollment.
 - **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree.
 - **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; confined tool processes.
-- **Stage 6:** templates, the format, import and export, looks with seasons, and the `nl-preset` skill, in place of character packs.
+- **Stage 6:** templates, with the questionnaire and its forms, the logic in the language the user chooses, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 
 ## 8. Screens
 
 For the UI note, after approval:
 
 - **New session:** its menu lists the presets, the default first.
-- **Presets**, in place of Character: the presets, with the default marked; Set as default, Edit (instructions, switches and locks, looks), Duplicate, Export, and Delete; New from template, which opens the template's form; Import, for a preset or a template.
+- **Presets**, in place of Character: the presets, with the default marked; Set as default, Edit (instructions, switches and locks, looks), Duplicate, Export, and Delete; New from template, which opens the template's questionnaire with the preview beside it (6.3.4); Edit answers and Update on a preset made from a template; Import, for a preset or a template.
 - **Tools:** each switch with its lock, each toolset's options, and, on a tool with a risk hint, "Needs your words" (需要你的原话), on by default.
 - **Ledger:** the entries, search, export, erase, and whether the chain checks.
 - **The conversation:** the divider of a context surgery (5.3); on a tool row, "Allowed by L4821" or the refusal's reason, as a failed row already shows it (ui.md 4.5); the session's preset in its header and its settings.
@@ -223,9 +308,12 @@ For the UI note, after approval:
 
 ## 9. Open points
 
+- The template language, Jinja or JavaScript (6.3.2): the user's choice.
+- The limits on a template's computation, memory, and output, and on the size of its material.
+- Whether NL should read the character cards that role-play apps such as SillyTavern share, so that a built-in template can turn one into a preset.
 - Who chooses the reviewer's model: the operator, through a binding, or the user.
 - How many surrounding entries the reviewer reads, and how the pass that marks entries about permission stays cheap enough to run over every entry.
 - Whether the core file tools need evidence outside some folders.
 - Whether a voice a device hears belongs in the ledger when it may be another member of the household (the parked idea of telling them apart).
-- The exact formats: the entry and its canonical form (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` (Stages 3 and 6).
+- The exact formats: the entry and its canonical form (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` and `template.json` (Stages 3 and 6).
 - Looks from shared presets are imported Live2D models, which the runtime should check before loading: `web/stage/src/live2d.ts` calls `loadModel` without the runtime's consistency check, for the avatars users import today as well.

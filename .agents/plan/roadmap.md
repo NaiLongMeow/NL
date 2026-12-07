@@ -183,7 +183,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 
 **Goal:** The character has an identity the user can change: persona, voice, and look.
 
-*(user, 2026-12-07)* Presets and templates in a standard format that the community can share, with several looks each, seasonal ones included. The agent proposes that they take the character packs' place below ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 6).
+*(user, 2026-12-07)* Presets and templates in standard formats that the community can share: a preset has several looks, seasonal ones included, and a template is a questionnaire whose answers build a preset through logic. The agent proposes that they take the character packs' place below ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 6).
 
 **Build:**
 - Avatars already exist as packs in the `nl-avatar` format (Stage 1, user decision 2026-11-19). A character pack carries one; any further avatar format is chosen with the user (P8).
@@ -362,7 +362,7 @@ Decided by the user on 2026-12-07, with the agent's design awaiting approval in 
 - **The ledger:** every message the user really sent, archived under a number and a globally unique id and protected against tampering; only it says what the user said (T11).
 - **Evidence:** some high-risk operations cite the user's words as their reason, and an automatic review checks them (T7).
 - **Context surgery:** the character edits a copy of its context and reloads it with a note, and a tool estimates the cache it keeps.
-- **Presets and templates:** a default preset, a preset chosen per session, built-in ones (default, minimal, coding agent), and templates; both shared as files in a standard format, with several looks per preset.
+- **Presets and templates:** a default preset, a preset chosen per session, built-in ones (default, minimal, coding agent, the last with a prompt tuned for coding), each choosing whether its sessions read and write the memory, with several looks per preset; templates, questionnaires in several forms of input whose answers build a preset through complex logic; both shared as files in standard formats. The two non-goals the presets touch were narrowed with the user's confirmation (several characters in one account; a coding agent beyond a preset).
 
 Still open:
 
