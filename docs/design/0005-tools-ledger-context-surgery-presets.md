@@ -58,6 +58,7 @@ Later the same day the user answered the questions of section 2, corrected the t
 47. By default a command is killed when its timeout passes, and a parameter can make it move to the background instead, since a command given a timeout is usually meant not to run past it; this changes item 43, whose move to the background when the user writes stands (3.5).
 48. No tool's prompt may contain a workflow requirement, so that it does not sway the agent's judgment; the rules on prompts say so (M1).
 49. `context_info` is a core tool, and it also shows the tokens of the marked stretches (5.4).
+50. The character calls the tool finder directly, saying in words what kind of tool it wants or what problem it has to solve, as in `ToolFinder(浏览器工具)`, `ToolFinder(我需要查看用户的心跳)`, and `ToolFinder(我需要控制无人机起飞并买一瓶饮料给用户喝，并插上吸管)` (3.8).
 
 ## 2. What the decisions change
 
@@ -69,7 +70,7 @@ Later the same day the user answered the questions of section 2, corrected the t
 | Product rule 7 (packs shape personality, not safety) | It covers presets and templates. Their text follows NL's base instructions and cannot remove them, and it is content: never authority, never evidence. |
 | Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). *(user)* Answers to questions go into the ledger, so they can be cited. A Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself (approved with the evidence review). |
 | S2 (the JSONL is only appended to) | Holds. A reload appends the edited conversation as a new path in the JSONL tree and deletes nothing (5.1). |
-| M1 (prompts are English) | *(user)* No tool's prompt contains a workflow requirement, so that it does not sway the agent's judgment. The descriptions that gave advice now state the facts behind it: the monitor and routine tools' (0004) and `ask`'s (ui.md 4.13), and `tool_search`'s ([tool-system](../../.agents/memory/tool-system.md)). |
+| M1 (prompts are English) | *(user)* No tool's prompt contains a workflow requirement, so that it does not sway the agent's judgment. The descriptions that gave advice now state the facts behind it: the monitor and routine tools' (0004) and `ask`'s (ui.md 4.13); and `tool_search`'s pointer to the tool finder went when the finder got a tool of its own (3.8). |
 | M2 (the prefix never changes) | Beside a summary and a rewind, a reload is a third way to change what the prompt holds: the prompt keeps everything before the first edited line and goes on from there with the edits and a notice, so only the part after the first edit misses the cache. |
 | M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. *(user)* Minimal works through `shell` and the built-in shell, in which the other tools are commands; with `message` and `finish`, which are always on, `shell` is Minimal's only tool (3.5). Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
 | M7 (tool output never fills the context) | *(user)* An output cut at the output threshold keeps its beginning and its end, with the middle left out. |
@@ -160,6 +161,24 @@ The rest of this section and sections 3.6 and 3.7 are the agent's design, a *pro
 - **Defaults and limits.** *Proposal:* the user picks each device's default shell, and a preset can name its own; a node's policy can narrow the list, as a cloud node can allow only the sandboxed shell (3.4), and a microcontroller's sessions use the shells the gateway offers them, as they use its other tools.
 - **Phones.** A phone has no bash for NL to use. *To be tried:* the built-in shell runs inside the phone app, with its builtins and the tool commands but without starting programs, which is enough for Minimal. Where that does not work, or for programs, the phone uses the shell of another device of the account or a remote environment, and the tool commands come back to it as 3.6 describes, the backoff covering the times the system suspends the app.
 - **Where there is none.** A device with no shell of its own and none to borrow does not offer Minimal, and its other presets go without `shell`.
+
+### 3.8 The tool finder, asked in words
+
+*(user, 2026-12-07)* The character calls the tool finder directly and says in words what kind of tool it wants or what problem it has to solve:
+
+- `ToolFinder(浏览器工具)`, "browser tools": a kind of tool;
+- `ToolFinder(我需要查看用户的心跳)`, "I need to check the user's heartbeat": an ability;
+- `ToolFinder(我需要控制无人机起飞并买一瓶饮料给用户喝，并插上吸管)`, "I need to fly a drone, buy the user a bottle of something to drink, and put a straw in it": a problem that takes several abilities, on several devices.
+
+The tool finder is the built-in agent that explores the catalog in a context of its own and recommends tools ([tool-system](../../.agents/memory/tool-system.md), user, 2026-11-18).
+
+*Proposal:*
+
+- **The tool.** `tool_finder`, shown as `ToolFinder` with the need as its key argument, as in the examples, and `n_tool_finder` in the built-in shell. Since the character calls it directly, it is a core tool. Its one argument, `need`, is the character's own words, in any language.
+- **What the finder does.** It reads the need as a kind of tool, an ability, or a problem, and splits a problem into the abilities it takes: for the drone, flying it, buying the drink and paying for it, bringing it to the user, and putting in the straw. It looks for each in the catalog as it stands: the node's built-in toolsets, other nodes' toolsets while they are online, the microcontrollers' affordances among them, installed NL toolsets, and MCP servers. It calls none of the tools it finds.
+- **What it returns.** For each ability, the tools that provide it, each with its display name, its node, and a line on what it does, and the definitions of those that fit best, which then count as seen (M6), so that `use_tool` calls them at once; then the abilities that nothing in the catalog provides, named as such, so that the character can tell the user what is missing. It says which tool does what, and nothing about the order in which to use them (M1). The output threshold bounds it as it bounds any result (M7).
+- **Finding allows nothing.** Every call the character then makes passes the policy, and a high-risk one, such as paying for the drink, needs its evidence (4.7).
+- **Beside `tool_search`.** Each description states its cost as a fact (M1): the finder runs an agent, which takes seconds and the tokens of a short run, and `tool_search` matches words against names and descriptions at once and runs no model.
 
 ## 4. The ledger and the automatic review
 
@@ -410,7 +429,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 - **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
 - **Stage 2:** the ledger at the gateway (4.4): its log, the ledger key, signed heads, receipts, and proofs; each device's key at enrollment; the comparison of heads between devices.
 - **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with the user's character; `switch_tool`; context surgery and the cache check over the JSONL tree; the context information tool.
-- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one; the `shell` tool and the shells setting, the user's own shells included; the built-in shell with the tools as commands, `help`, the keys of shell calls, and the backoff; the Settings toolset; Minimal and Coding agent.
+- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one; the `shell` tool and the shells setting, the user's own shells included; the built-in shell with the tools as commands, `help`, the keys of shell calls, and the backoff; the Settings toolset; Minimal and Coding agent; the tool finder, called with `ToolFinder` (3.8).
 - **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 - **Stage 7:** the built-in shell inside the phone apps, if a trial shows it works (3.7).
 
