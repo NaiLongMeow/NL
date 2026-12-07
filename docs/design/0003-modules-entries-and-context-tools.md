@@ -172,7 +172,7 @@ Every session of the main agent has the same core tools on every node and provid
 | `tool_search_agent` | A sub-agent on a fast model that finds tools for a need said in words ([0005](0005-tools-ledger-context-surgery-presets.md), 3.8) | User, 2026-12-07 |
 | `subagent` | Starts a sub-agent that works for the caller in a session of its own; each other node that supports sub-agents has a sub-agent tool of its own ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
 | `remoteagent` | Gives a task to a session on a node it names, an existing one or a new one, which may start from a fork of the caller's context; the task carries on when the caller's session closes ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
-| `stop` | Stops a command in the background or a sub-agent by its id ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
+| `stop` | Stops any background task by its id: a command in the background, a sub-agent, or a session monitor ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10) | User, 2026-12-07 |
 | `context_info` | Shows how the context stands: its limit, its length, the cache hit rate, and the marked stretches' tokens, one of them, some, or all ([0005](0005-tools-ledger-context-surgery-presets.md), 5.4) | User, 2026-12-07 |
 
 Open: whether dispatching tasks to other sessions (UI 4.12) is a core tool or a toolset (UI open question 11).

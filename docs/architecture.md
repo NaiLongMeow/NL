@@ -87,7 +87,7 @@ A node uses what another online node of the same account has, through the gatewa
 
 Scheduled and event-driven work comes in three places ([0004](design/0004-timers-monitors-and-routines.md)); the model manages all of it through hidden toolsets.
 
-- **Session timers and monitors.** A timer fires into its session later, at most 30 days ahead and at most 50 per session, as in Claude Code. A monitor watches a source, such as a command's output, a file, or a device's sensor, for at most 24 hours, and each event becomes a notice. Neither keeps its session from archiving: one that fires afterwards carries the session on from its archive summary. The user's End session cancels them.
+- **Session timers and monitors.** A timer fires into its session later, at most 30 days ahead and at most 50 per session, as in Claude Code. A monitor watches a source, such as a command's output, a file, or a device's sensor, for at most 24 hours, and each event becomes a notice; `stop`, the core tool that stops every kind of background task, stops it sooner (decided 2026-12-07). Neither keeps its session from archiving: one that fires afterwards carries the session on from its archive summary. The user's End session cancels them.
 - **Routines.** Saved prompts kept at the gateway, started by a schedule or a webhook, so they run while the user's devices are off. Each run starts a new session by default or continues one, in the gateway's harness unless the routine is pinned to a node. Nothing polls a source for changes.
 - **Cloud monitors.** Programs the model writes that run sandboxed on monitor nodes, are metered by what they actually use, and call a routine's webhook when what they watch changes.
 

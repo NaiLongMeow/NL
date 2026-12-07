@@ -32,7 +32,7 @@ Both belong to the session that made them: they appear in its record, and the us
 - **Lifetime:** at most 24 hours *(user, 2026-12-06)*, then it stops and the session is told; the model starts it again if it still needs it.
 - Events are untrusted data (T6), batched when they arrive close together, and a monitor that sends too many is stopped.
 
-**Tools.** *(user, 2026-12-06)* A built-in `timers` toolset (set, list, cancel) and a `monitors` toolset (start, list, stop), found with `tool_search` and called through `use_tool` (M6), so the core tool list stays as it is. There is no sleep tool: the turn ends with `finish`, and a timer or monitor wakes the session.
+**Tools.** *(user, 2026-12-06)* A built-in `timers` toolset (set, list, cancel) and a `monitors` toolset (start, list), found with `tool_search` and called through `use_tool` (M6), so the core tool list stays as it is. *(user, 2026-12-07)* The `monitors` toolset's own stop was decided wrongly: `stop`, a core tool, is the general tool that stops every kind of background task, a session monitor among them ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10). There is no sleep tool: the turn ends with `finish`, and a timer or monitor wakes the session.
 
 ## 3. At the gateway: routines
 
@@ -224,4 +224,4 @@ Approved by the user on 2026-12-06. The user's amendments, made in the text abov
 
 Also approved on 2026-12-06, after the agent proposed them: monitors follow the timers' rule (a running monitor does not keep its session from archiving, and an event that arrives afterwards carries the session on); the user's End session cancels a session's timers and monitors, and Auto archiving does not; run limits per routine and per account are figures the operator sets; a session started by a routine cannot create routines (3.1).
 
-Amended by the user on 2026-12-07: no tool's prompt contains a workflow requirement (M1), so the monitor and routine tools' descriptions state facts in place of advice (sections 1, 3.1, and 3.4).
+Amended by the user on 2026-12-07: no tool's prompt contains a workflow requirement (M1), so the monitor and routine tools' descriptions state facts in place of advice (sections 1, 3.1, and 3.4). Later the same day the user amended section 2: the `monitors` toolset has no stop of its own, since `stop`, a core tool, stops every kind of background task ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
