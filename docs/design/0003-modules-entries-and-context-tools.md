@@ -156,7 +156,7 @@ The numbers are starting points; Stage 3 measures them against the real provider
 
 ## 5. The tools, all together
 
-Every session of the main agent has the same core tools on every node and provider (M6). Working names; the Stage 3 design note fixes names and schemas. *(user, 2026-12-07)* Every tool now has a switch, set by the session's preset and flipped by the character with `switch_tool`, so the core tools a session has depend on its preset ([0005](0005-tools-ledger-context-surgery-presets.md), proposed).
+Every session of the main agent has the same core tools on every node and provider (M6). *(user, 2026-12-07)* These 19 are the core tools, and the number stays: none is added without the user. Working names; the Stage 3 design note fixes names and schemas. *(user, 2026-12-07)* Every tool now has a switch, set by the session's preset and flipped by the character with `switch_tool`, so the core tools a session has depend on its preset ([0005](0005-tools-ledger-context-surgery-presets.md), proposed).
 
 | Tool | What it does | Decided |
 |---|---|---|
