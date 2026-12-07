@@ -124,7 +124,7 @@ A row reads: status icon, tool icon, the tool's display name with its key argume
 
 ### 4.6 Tasks (S8)
 
-A task runs in a session of its own and is shown through dispatch (4.12): a row of the dispatch card in the session that handed it out, and a full session, with its own tool rows, where it runs. The task card of the first draft, a sub-agent's steps nested inside the parent's conversation, is gone *(user, 2026-11-18: dispatched tasks rather than sub-agents)*.
+A task runs in a session of its own and is shown through dispatch (4.12): a row of the dispatch card in the session that handed it out, and a full session, with its own tool rows, where it runs. The task card of the first draft, a sub-agent's steps nested inside the parent's conversation, is gone *(user, 2026-11-18: dispatched tasks rather than sub-agents)*. *(user, 2026-12-07)* Sub-agents are back beside dispatched tasks, their steps still not nested: a sub-agent shows as one row under its own name, its preset's display with its task's description, or `Agent(<task description>)` without a preset, and the row opens its page, titled with its name ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
 
 ### 4.7 Working indicator
 

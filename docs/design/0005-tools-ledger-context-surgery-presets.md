@@ -62,6 +62,9 @@ Later the same day the user answered the questions of section 2, corrected the t
 51. Every tool and toolset has a display, since what a tool is called differs from what the UI shows: the built-in ones come with theirs, and external tools and toolsets need theirs too. A display may be more than a name, since some tools ask for a description only so that it can be shown and some show data of their own: it may be a template with placeholders, like the `%s` of a format string (3.9).
 52. `tool_search` stays: it and the tool finder are different kinds of tool. The finder is a sub-agent that thinks less, to finish quickly, and where several models are configured it runs on the one positioned as the fast kind, a flash, haiku, or luna model. Whether the name "finder" is ambiguous is the user's question, open (3.8; section 9).
 53. The tool is named `tool_search_agent`, the simplest name; the agent had answered the question by suggesting ToolScout, which the user found worse (3.8).
+54. Sub-agents are an important ability, and the core tools lacked them (3.10).
+55. The tool that starts a sub-agent is a special tool: a sub-agent shows under its own name, the display of its preset, with its task's description, and the page of its steps is titled with that name. Every preset has a display, and without a preset the default sub-agent runs, shown as `Agent(<task description>)` (3.10, 6.1).
+56. `tool_search_agent` is in essence the sub-agent tool with a special preset. It is special in that, like web search, it is used to know at once what tools there are, so it never runs in the background, but several can run at the same time (3.8, 3.10).
 
 ## 2. What the decisions change
 
@@ -77,6 +80,7 @@ Later the same day the user answered the questions of section 2, corrected the t
 | M2 (the prefix never changes) | Beside a summary and a rewind, a reload is a third way to change what the prompt holds: the prompt keeps everything before the first edited line and goes on from there with the edits and a notice, so only the part after the first edit misses the cache. |
 | M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. *(user)* Minimal works through `shell` and the built-in shell, in which the other tools are commands; with `message` and `finish`, which are always on, `shell` is Minimal's only tool (3.5). Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
 | M7 (tool output never fills the context) | *(user)* An output cut at the output threshold keeps its beginning and its end, with the middle left out. |
+| S8 (remote capabilities; tasks are dispatched) | *(user)* Sub-agents are an important ability that the core tools lacked. Dispatched tasks had taken their place on 2026-11-18; the agent proposed sub-agents beside them, and the user went on to settle their display (3.10). |
 | T7 (the model proposes, policy decides) | A high-risk call carries evidence from the ledger, which an automatic review checks (section 4). |
 | T8 (imported content runs only in a sandbox) | Presets and templates are data. They switch on only what the user installed and add no tool source; a template's logic runs only as 6.3.3 says, and an avatar's code rendition only in its sandbox. |
 | New rule T11 | Only the ledger says what the user said (section 4). |
@@ -177,7 +181,7 @@ The tool search agent, called the tool finder until 2026-12-07, is the built-in 
 
 *Proposal:*
 
-- **The tool.** *(user: the name)* `tool_search_agent`, shown as `ToolSearchAgent` with the need as its key argument, as in the examples, and `n_tool_search_agent` in the built-in shell. Since the character calls it directly, it is a core tool. Its one argument, `need`, is the character's own words, in any language.
+- **The tool.** *(user: the name)* `tool_search_agent`, shown as `ToolSearchAgent` with the need as its key argument, as in the examples, and `n_tool_search_agent` in the built-in shell. Since the character calls it directly, it is a core tool. Its one argument, `need`, is the character's own words, in any language. *(user)* It is in essence `subagent` with a special preset (3.10), but, like web search, it is used to know at once what tools there are: it never runs in the background, and several calls of it can run at the same time.
 - **What the agent does.** It reads the need as a kind of tool, an ability, or a problem, and splits a problem into the abilities it takes: for the drone, flying it, buying the drink and paying for it, bringing it to the user, and putting in the straw. It looks for each in the catalog as it stands: the node's built-in toolsets, other nodes' toolsets while they are online, the microcontrollers' affordances among them, installed NL toolsets, and MCP servers. It calls none of the tools it finds.
 - **What it returns.** For each ability, the tools that provide it, each with its display name, its node, and a line on what it does, and the definitions of those that fit best, which then count as seen (M6), so that `use_tool` calls them at once; then the abilities that nothing in the catalog provides, named as such, so that the character can tell the user what is missing. It says which tool does what, and nothing about the order in which to use them (M1). The output threshold bounds it as it bounds any result (M7).
 - **Finding allows nothing.** Every call the character then makes passes the policy, and a high-risk one, such as paying for the drink, needs its evidence (4.7).
@@ -192,9 +196,23 @@ The tool search agent, called the tool finder until 2026-12-07, is the built-in 
 
 - **A display is a template.** Its placeholders name the call's arguments, as `{{ need }}` and `{{ description }}` do; once the call returns, the fields of a structured result as well; and, for the built-in tools, a few values the harness supplies, such as the display of the shell a `shell` call ran in (3.7). So `ToolSearchAgent({{ need }})`; `{{ shell_display }}({{ description }})`, shown as `Bash(Run the tests)`; `Web.Search("{{ query }}"){% if result %} · {{ result.count }} results{% endif %}`; and a heart-rate tool's `HeartRate{% if result %}: {{ result.bpm }} bpm{% endif %}`. The placeholders have names, where `%s` has none, because a call's arguments have names. The template language is the one templates already use, Jinja (6.3.2), held to expressions, filters, and `if`, so that a display runs nothing else; filters shorten what is long, such as a path to its last part.
 - **It takes in the display name, the key argument, and the short result** that the tool rows show (ui.md 4.4) and the toolset format holds ([tool-system](../../.agents/memory/tool-system.md)). `Toolset.Tool` in PascalCase with the key argument *(user, 2026-11-18)* stays the style in which the built-in tools' displays are written. A toolset's display is plain text, such as `Docs`. The localized activity text of the working indicator (ui.md 4.7) may use the same placeholders.
+- **One tool is special.** `subagent` shows under the display of the preset its sub-agent runs, with the task's description (3.10).
 - **NL composes the rest.** A tool of another node shows behind `Remote(<node>)`, and a raw MCP tool behind `MCP(<server>)`, as now; a tool's own display cannot change those parts.
 - **External tools.** An NL toolset's manifest gives its displays, and the skill that converts an MCP server writes them. A raw MCP tool shows the `title` the protocol lets a server give it (the `Tool` type of the MCP client in OpenAI's Codex, `codex-rs/protocol/src/mcp.rs`, read 2026-12-07), or else its name as it is, as a shell without a display does (3.7). The user, or the character for the user, can set the display of any tool or toolset, the built-in ones included, in the Tools screen.
 - **Only shown.** A display lives in the UI and never in the model's context, so it costs no tokens and leaves the prefix alone (M2). It renders as plain text, never markup, cut at a length, and one that fails to render shows the tool's name as it is. The detail view shows the real name and arguments, and the automatic review reads those, never a display (4.7). Displays stay English in both UI languages, as display names do (ui.md 4.4).
+
+### 3.10 Sub-agents
+
+*(user, 2026-12-07)* Sub-agents are an important ability, and the core tools lacked them: on 2026-11-18 dispatched tasks had taken their place (ui.md 4.12), and the only sub-agents left were the harness's own. The tool that starts one is a special tool: a sub-agent shows under its own name, the display of the preset it runs, with its task's description, and the page that shows its steps is titled with that name. Every preset has a display (6.1), and without a preset the default sub-agent runs, shown as `Agent(<task description>)`. *(user, later the same day)* `tool_search_agent` is in essence this tool with a special preset (3.8).
+
+*Proposal*, the agent's, on which the user built the display:
+
+- **The tool** is `subagent`, a core tool, and `n_subagent` in the built-in shell. Its arguments: `prompt`, the task; `description`, a few words on it, which the display shows; `preset`, the sub-agent's kind; `run_in_background`; and `fork`, which starts the sub-agent from its caller's context, reusing the caller's prefix (M4), instead of an empty one. A fork keeps its caller's preset, so `fork` and `preset` do not go together, and it shows under its caller's display.
+- **Beside dispatching.** A sub-agent works for its caller. It runs in a session of its own, returns its result through `finish` (M5), as the tool's result or, in the background, in a notice when it ends, and `stop` with its id stops it; it stops when its caller's session ends. A dispatched task belongs to the session that runs it and outlives the dispatcher (ui.md 4.12). A sub-agent cannot call `message` or `ask`, since only the character speaks to the user, nor `subagent`, so that work cannot multiply without bound; `tool_search_agent` stays open to it, since its preset starts nothing (3.8). Several sub-agents started in one response run at the same time.
+- **A sub-agent's kind is a preset:** its instructions and its tools' switches, so the user makes new kinds as they make presets, as Claude Code's agent files define its sub-agents. The default sub-agent is built in (6.2).
+- **Model.** A preset names which configured model runs it, the main one or the fast one (6.1); the tool search agent's names the fast one (3.8).
+- **In the UI** the decision of 2026-11-18 holds: a sub-agent's steps are not nested in its caller's conversation. Its row shows its display, such as `Agent(Find the config file)`, and opens its page.
+- Running a sub-agent on another node (S8) is open (section 9).
 
 ## 4. The ledger and the automatic review
 
@@ -321,6 +339,8 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 - **Looks:** one or more avatars in the `nl-avatar` format, held inside the preset, each with a name and, if it has one, a season: a range of dates in the Gregorian or the Chinese calendar, so that a Spring Festival outfit moves with the festival. One look is the default, and a seasonal look is worn in its season unless the user picked a look. The pet's mode, light or Live2D, stays the user's setting.
 - **Voice** settings for V1, as the character pack was to have.
 - **Memory** *(user, 2026-12-07)*: each preset chooses whether its sessions read and write the account's memory. *Proposal:* three settings, read and write (the default), read only, or neither, so that a role-play can know the user and still keep its story out.
+- **Display** *(user, 2026-12-07)*: the name the UI shows for the preset's sub-agents (3.10). *Proposal:* a preset without one shows its name as it is, as a shell does (3.7).
+- *Proposal:* **Model**: which configured model runs the preset's sessions and sub-agents, the main one or the fast one (3.8).
 - More can come later: readers ignore fields they do not know (P4).
 
 ### 6.2 Built in
@@ -333,6 +353,8 @@ In full view, a divider where the paths part: "Context edited by Dafeiyu" (大�
 | Minimal (极简) | NL's base instructions, and how the built-in shell works, describing and prescribing no workflow, as simple as can be (3.5) *(user)* | `message`, `finish`, and `shell`, defaulting to the built-in shell, in which every other tool is a command (3.6) *(user)* |
 | Coding agent (编码智能体) | A prompt tuned for coding *(user)*: read before editing, test, commit | Its tools as definitions, on the model of Claude Code's *(user)*: the file tools, `shell`, defaulting to the device's bash where there is one, and the web; the Context toolset, and a remote environment when the account has one (S8) |
 | Role-play (角色扮演), a template | Role-play guidance, then the persona its questionnaire builds (6.3.6) | `message`, `ask`, and `finish`; no toolsets; `switch_tool` off and locked; memory read only |
+| Agent (默认子代理), the default sub-agent *(user)* | *Proposal:* NL's base instructions, with no persona | *Proposal:* its caller's tools, without `message`, `ask`, and `subagent` (3.10) |
+| Tool search agent, a special preset *(user)* | Its own instructions, on reading a need and the catalog (3.8) | The catalog tools: list categories, toolsets, and tools, search, and read definitions; on the fast model, thinking less *(user)* |
 
 *(user, 2026-12-07)* The default preset is the user's own character. It is named 大肥鱼, and the user can name it at the start or rename it later. Minimal and Coding agent have no identity set by their presets: who their sessions are follows the memory, with no restriction from the preset ("按照记忆要求，不做预设限制"). The agent's reading: a session that reads the account's memory, as both do by default (6.1), knows the user, and who it is to the user, from the memory, and one set to keep out of it starts without that; the preset neither forbids nor fixes who it is.
 
@@ -444,7 +466,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 
 - **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
 - **Stage 2:** the ledger at the gateway (4.4): its log, the ledger key, signed heads, receipts, and proofs; each device's key at enrollment; the comparison of heads between devices.
-- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with the user's character; `switch_tool`; context surgery and the cache check over the JSONL tree; the context information tool; displays as templates, the built-in tools' first (3.9).
+- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with the user's character; `switch_tool`; context surgery and the cache check over the JSONL tree; the context information tool; displays as templates, the built-in tools' first (3.9); sub-agents, with presets as their kinds (3.10).
 - **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; the sandboxed and unsandboxed shells, and the node setting that allows only the sandboxed one; the `shell` tool and the shells setting, the user's own shells included; the built-in shell with the tools as commands, `help`, the keys of shell calls, and the backoff; the Settings toolset; Minimal and Coding agent; the tool search agent, called with `tool_search_agent` (3.8).
 - **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
 - **Stage 7:** the built-in shell inside the phone apps, if a trial shows it works (3.7).
@@ -461,6 +483,7 @@ For the UI note, after approval:
 - **Ledger:** the entries, search, export, erase, and whether everything checks; a warning when a receipt or a comparison of devices fails (4.4).
 - **The conversation:** the divider of a context surgery (5.3); on a tool row, "Allowed by L4821" or the refusal's reason, as a failed row already shows it (ui.md 4.5); the session's preset in its header and its settings.
 - **The pet:** the Avatar menu lists the looks of the session's preset.
+- **Sub-agents:** a sub-agent's row shows its display, such as `Agent(Find the config file)`, and opens its page, titled with its name, which shows its steps (3.10).
 
 ## 9. Open points
 
@@ -474,6 +497,7 @@ For the UI note, after approval:
 - Whether commands named like classic programs, such as `grep`, take those programs' common flags, so that habits carry over (3.6).
 - The backoff's numbers: its first wait, its cap, and how long a command waits for a suspended phone (3.6).
 - The privilege-escalation toolset the user announced, the character's way out of the sandbox: its tools, and the evidence they need (3.4).
+- How a sub-agent runs on another node (S8), given that no tool takes a node argument (M6) (3.10).
 - How long a device waits to hear from the account's other devices before it warns (4.4).
 - The library for the log, one that implements RFC 9162's tree, chosen in Stage 2 (E8).
 - The exact formats: the entry and its signature (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` and `template.json` (Stages 3 and 6).
