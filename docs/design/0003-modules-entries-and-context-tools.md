@@ -109,7 +109,7 @@ The framings and instructions are English text in the harness (M1), each with a 
 - **Recent summaries are kept in batches.** To begin with, at least 4 and at most 8 stay in full. A rebuild that would leave more than 8 moves the oldest 4 into the index together. The other rebuilds leave the summaries block as it was and change the prompt only after it, so the miss covers only the rest. The number is also bounded by size: when the summaries would take more than a tenth of the context length (4.7), the oldest move to the index early.
 - **The index is bounded too.** Past a tenth of the context length, its oldest lines collapse into one line naming how many earlier marks there are and where in `/compacts/` they are.
 - **Determinism.** A rebuild appends a line to the JSONL naming the stretches it dropped and the summaries it moved, and the prompt is built from that line alone, so every device that runs a shared session's turn sends the same bytes. Rewinding to a checkpoint before the rebuild still restores the prompt sent there (M2), and every line stays in the JSONL (S2).
-- **Background tasks still running.** *(user, 2026-12-07)* A rebuild may drop the step that started a background task, so after every rebuild, and after every summary that starts a new prefix (4.2, 4.3), the harness appends a notice naming the session's background tasks still running, each with its id and description, so that the character can still stop them; should one be left out, `list_background_tasks` lists them ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
+- **Background tasks still running.** *(user, 2026-12-07)* A rebuild may drop the step that started a background task, so after every rebuild, and after every summary that starts a new prefix (4.2, 4.3), the harness appends a notice naming the session's background tasks still running, each with its id and description, so that the character can still stop them; should one be left out, `background_tasks_list` lists them ([0005](0005-tools-ledger-context-surgery-presets.md), 3.10).
 
 The numbers are starting points; Stage 3 measures them against the real provider and replaces them (E7).
 
@@ -169,7 +169,7 @@ Every session of the main agent has the same core tools on every node and provid
 | `web_search`, `web_fetch` | Search and fetch the web through the gateway (E5) | User, 2026-11-18 |
 | `tool_search` | Finds tools in the catalog: keywords, `select:<id>` for one definition, or `import:<toolset>` for every definition of a toolset ([0005](0005-tools-ledger-context-surgery-presets.md), 3.2) | User, 2026-11-18 |
 | `tool_use` | Calls a tool from the catalog whose definition the session has seen | User, 2026-11-18 |
-| `skill` | Runs a skill, a folder of instructions, by its name, as Claude Code's `Skill` does ([0005](0005-tools-ledger-context-surgery-presets.md), 3.12) | User, 2026-12-07 |
+| `skill` | Runs a skill by its name, as Claude Code's `Skill` does; a skill is as the [Agent Skills specification](https://agentskills.io/specification) defines it ([0005](0005-tools-ledger-context-surgery-presets.md), 3.12) | User, 2026-12-07 |
 | `mark` | Marks a finished part of the work and summarizes it (4.1) | User, 2026-12-05 |
 | `compact` | Summarizes the whole context and starts a new prefix (4.2) | User, 2026-12-05 |
 | `tool_search_agent` | A sub-agent on a fast model that finds tools for a need said in words ([0005](0005-tools-ledger-context-surgery-presets.md), 3.8) | User, 2026-12-07 |
