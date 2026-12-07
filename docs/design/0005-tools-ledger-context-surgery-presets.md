@@ -79,6 +79,7 @@ Later the same day the user answered the questions of section 2, corrected the t
 68. When the core tools were summed up again, `tool_search_agent` stayed a tool of its own, not a preset of `subagent` as the agent suggested, since what it does differs: it cannot run in the background, and it must find the tools needed very fast (3.8).
 69. `context_info` moves out of the core tools, into the Context toolset (5.1, 5.4).
 70. `shell` is truly the most core tool and must stay: it is a core tool, where the agent had suggested leaving it out of the default preset's core (3.5, 6.2).
+71. `switch_tool` will not do. A switch is a configuration item, changed with a tool that modifies configuration, and what the character needs instead is an import tool, which imports a toolset. The tools as designed so far are too messy, with no proper classification or namespaces, and the user asked for a complete summary of them first (3.2).
 
 ## 2. What the decisions change
 
@@ -115,6 +116,8 @@ Three layers decide whether a session can call a tool:
 Every core tool but `message` and `finish`, every toolset, and every tool of a toolset has a switch. `message` and `finish` are how the character speaks and how a turn ends (M5), so they are always on, and switching everything off leaves those two: a role-play with no tools.
 
 ### 3.2 `switch_tool`
+
+*(user, 2026-12-07)* Rejected: a switch is a configuration item, changed with a tool that modifies configuration, and the character imports a toolset with an import tool instead (section 1, item 71). The tool below was the agent's proposal.
 
 A new core tool, itself switchable: `switch_tool(id, on)` turns a core tool, a toolset, or one tool of a toolset on or off for this session only. It changes neither the preset nor the settings. `tool_search` lists switched-off tools, marked off, so that the character knows what it could turn on.
 
