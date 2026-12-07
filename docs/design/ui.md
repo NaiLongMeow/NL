@@ -12,6 +12,8 @@
 
 **No approvals (user, 2026-12-06).** Nothing asks the user to approve an action or to review one for safety; safety comes from automatic checks ([product rule 11](../../.agents/memory/product-direction.md), T7). The approval card, the waiting-for-approval state and cue, and the pet's approval card were removed from this note that day, and section 4.5 now says what happens instead. Later that day the user brought the card back as the confirmation form of a question (4.13), which the character asks only when it chooses to.
 
+**Decisions of 2026-12-07.** The user decided tool switches that the character can flip, the ledger of the user's own words with evidence for high-risk calls, context surgery, and presets and templates. Their design, with the screens it needs, is proposed in [0005](0005-tools-ledger-context-surgery-presets.md) and comes into this note once the user approves it.
+
 **Third revision of 2026-11-19.** The user asked for avatars made of code, the freest way to import a character, and chose to run them sandboxed (6, 10, question 17).
 
 **Revision of 2026-11-30.** The user settled four open questions: a shared session runs on the device the user is using, with its record at the gateway (4.10, question 10); released builds show Live2D with a runtime the user installs (6, question 13); the last gap in the code-avatar sandbox stays open, with a warning, so that pets stay freely customizable (question 17); and NL ships no art of 大肥鱼 (10). Reviewing the screens, the user asked for a taller title bar without NL's name or the session's switches, New session at the top of the sidebar, groups in the sidebar that fold and that the user can put in order, scrollbars in the theme's colors, and an app icon drawn from the ball (3, 4.1, 4.9, 5).

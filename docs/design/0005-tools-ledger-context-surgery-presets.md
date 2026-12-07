@@ -1,0 +1,231 @@
+# Tool switches, the ledger, context surgery, and presets
+
+**Status: proposed on 2026-12-07, waiting for the user's approval.** Section 1 records what the user decided that day, in the order the user gave it. Everything after it is the agent's design, and the choices the user did not make are marked *proposal*. Section 2 lists the rules and non-goals the decisions touch, with the agent's reading of each for the user to confirm. The records that state those rules ([architecture-invariants](../../.agents/memory/architecture-invariants.md), [product-direction](../../.agents/memory/product-direction.md), [tool-system](../../.agents/memory/tool-system.md), [distributed-design](../../.agents/memory/distributed-design.md)) carry the decisions and point here for the rest.
+
+## 1. What the user decided
+
+*(user, 2026-12-07: "以上全是新功能决策", all of these are decisions on new features)*
+
+1. **Tools.** The tool system becomes attachable from outside and configurable, every tool can be switched on and off, and the character can operate the switches.
+2. **A record of the user's own words.** Every message the user really sent, which is not every block with the user role, is archived in one place under a number, with a globally unique id like a UUID, and may be protected against tampering with blockchain-like cryptography, because these are the user's own words and carry permission and authority. They are recorded only when the user sends them: the user messages in a JSONL cannot be relied on, since a text file can be edited at will. The user asked for a fitting name.
+3. **Evidence for high-risk operations.** Some high-risk operations require traceable context as their reason, and an automatic review checks it. If the user once said "I allow you to pay from the wallet up to $500 at a time, at most $5000 a month", the character can cite that message and the context around it as evidence and pass the review.
+4. **Context surgery (上下文手术).** The character may change its context by editing the JSONL. For safety it edits a copy and then hot-reloads it with a dedicated tool. After the reload, a message saying that the context was changed is added automatically, with a note that the call to the reload tool must supply, such as "The context held poisoned information that led to danger, so I changed it; carry on", normally in English.
+5. **A cache check.** A tool estimates how much of the provider's cache an edited context will still hit. Without a real request it can only infer roughly, from the unchanged part and the recorded cache lifetime; what really happens is hard to predict.
+6. **Presets (预设).** The user can choose a default preset. A session can be started from any preset when it is created, and New session uses the default one. A preset sets the system prompt and the tools (bash off, for instance) and can change toolsets (the browser toolset off, the remote browser toolset on). Several are built in: an ordinary default, a minimal one, a coding agent, and others.
+7. **Templates (模板).** A template has a fixed form with parameters, which the user fills in to make a new preset. Templates can be imported, in a standard format that makes them easy for the community to write and share. A role-play template, for example, opens with basic role-play guidance, has very few tools and no toolsets (a role-play may turn every tool and toolset off), and asks for a persona of several lines, such as a catgirl named 曼波哈基米 who ends her sentences with 喵, loves kaomoji, and, being bad at programming, says C-- for C++, Jvav for Java, and 猫娘体 for 智能体.
+8. **Sharing.** Templates and whole presets can both be imported and shared, both in standard formats. A preset can set the pet's model, Live2D and others, with several to choose from: a catgirl in different outfits, a Christmas special, a Spring Festival special. Many more features can go into the preset format.
+
+## 2. What the decisions change
+
+| Rule | What changes |
+|---|---|
+| Non-goal: several characters in one account | Presets give sessions personas of their own, so one account can have several characters at once. *Reading, to confirm:* the account still has one user and one memory; the Default preset is the character; each preset says whether its sessions use the memory (6.1). The non-goal shrinks to several users in one account. |
+| Non-goal: a general coding agent | A coding agent is a built-in preset. *Reading, to confirm:* it is the same harness with development instructions and tools, for the development work that remote environments already serve (S8); NL still builds no coding product around it, such as editor plugins. |
+| Product rule 1 (one character, one memory) | Every session shares the one memory unless its preset keeps out of it, and takes its persona from its preset. |
+| Product rule 7 (packs shape personality, not safety) | It covers presets and templates. Their text follows NL's base instructions and cannot remove them, and it is content: never authority, never evidence. |
+| Product rule 11 (no approvals) | Unchanged in what it forbids: nothing asks the user. The automatic review it promised now has its shape: evidence from the ledger (section 4). An answer to a question is something the user said, so it enters the ledger and can be cited. *Proposal:* a Confirm answered Go ahead is evidence for that one action, and "Don't ask me about this again" stays about asking and allows nothing by itself. |
+| S2 (the JSONL is only appended to) | Holds. A reload appends the edited conversation as a new path in the JSONL tree and deletes nothing (5.1). |
+| M2 (the prefix never changes) | Beside a summary and a rewind, a reload is a third way to change what the prompt holds: the prompt keeps everything before the first edited line and goes on from there with the edits and a notice, so only the part after the first edit misses the cache. |
+| M6 (the tool list never changes) | A session's core tools are those its preset switches on; `message` and `finish` are always on. Within a session the definitions sent still never change: a switch the character flips takes effect without touching them, and the next new prefix is built from the switches (3.3). |
+| T7 (the model proposes, policy decides) | A high-risk call carries evidence from the ledger, which an automatic review checks (section 4). |
+| T8 (imported content runs only in a sandbox) | Presets and templates are data. They switch on only what the user installed, and add no tool source and no code but an avatar's sandboxed code rendition. |
+| New rule T11 | Only the ledger says what the user said (section 4). |
+| Vocabulary | New terms: preset, template, ledger, evidence, context surgery. "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *Proposal:* the preset takes the character pack's place (6.6). |
+
+Reserved decisions this note asks the user to settle: lifting the two non-goals (reserved decision 9); the ledger and presets as new state at the gateway (2); the prompt changes (4); a signing key for each device (1); the formats of the ledger and of presets (3).
+
+## 3. Tools
+
+### 3.1 What the user installs, what a preset starts, what the character switches
+
+Three layers decide whether a session can call a tool:
+
+1. **Installed**, by the user in the Tools screen, for the account and each device: the built-in toolsets, NL toolsets, MCP servers (a local command or a URL), and what the user's other devices offer (S8). This is where tools are attached from outside. Each toolset declares its options in its manifest (a name, a type, a default, and whether it is secret), and the Tools screen shows them. A secret option never goes into a preset, a JSONL, or a log; where it is kept is the UI note's open question 7.
+2. **Started**, by the session's preset (section 6): which core tools, toolsets, and tools are on when the session starts, and which of those switches are locked.
+3. **Switched**, by the character during the session, with `switch_tool`.
+
+Every core tool but `message` and `finish`, every toolset, and every tool of a toolset has a switch. `message` and `finish` are how the character speaks and how a turn ends (M5), so they are always on, and switching everything off leaves those two: a role-play with no tools.
+
+### 3.2 `switch_tool`
+
+A new core tool, itself switchable: `switch_tool(id, on)` turns a core tool, a toolset, or one tool of a toolset on or off for this session only. It changes neither the preset nor the settings. `tool_search` lists switched-off tools, marked off, so that the character knows what it could turn on.
+
+*Proposal:* a preset, or the user in the Tools screen, can lock a switch, and the character cannot change a locked one; the tool says so. Without locks, "bash off" in a preset would only be a starting point the character could undo; with them, a preset can mean it. Unlocked switches are the character's to flip as the work needs.
+
+### 3.3 Switching keeps the cache
+
+The definitions sent with a session's requests stay what they were when its prefix started (M2, M6):
+
+- Toolsets sit behind `tool_search` and `use_tool`, so switching a toolset or one of its tools changes no definition: a switched-off tool drops out of search, and `use_tool` refuses it with the reason.
+- A core tool switched off stays in the definitions, and a call to it fails with "switched off". A core tool switched on that is not in the definitions is called through `use_tool`, as a toolset's tools are.
+- The next compaction, which starts a new prefix ([0003](0003-modules-entries-and-context-tools.md), sections 4.2 and 4.3), builds the definitions from the switches. A rebuild that drops marked stretches (0003, section 4.4) and a context surgery's reload leave them as they are.
+
+The fixed start (0003, section 4.7) is then shared by the sessions of one preset rather than by every session.
+
+### 3.4 Risk and evidence
+
+- A tool's risk hints come from its manifest, in T7's four kinds: it acts on the physical world, spends money, contacts other people, or deletes data. *Proposal:* a fifth kind, attaching a tool source, since that runs someone's code (T8).
+- A call of a tool with a risk hint needs evidence (section 4). The user can turn that off for one tool in the Tools screen, as a standing setting; nothing is asked per call (product rule 11), and the character cannot change it.
+- *Proposal:* the tools of a raw MCP server, which has no hints, are classified once, when the server is added, by an automatic pass over their descriptions, and the conversion skill writes real hints. This replaces "unknown risk, so every call asks first", which product rule 11 had already ruled out.
+- *Proposal:* a shell has every kind of risk, since a command can do anything, and evidence for every command would stall development work. So a shell confined to its workspace, to the network destinations the user allows, and away from the app's credentials needs no evidence, as Claude Code's sandboxed shell runs without prompts; an unconfined shell counts as high-risk. This turns Stage 5's open question, whether local tool processes are confined (T8), into a requirement for every device that runs a shell.
+
+## 4. The ledger and the automatic review
+
+### 4.1 The name
+
+**The ledger** (原话账本). A ledger is a book that is only ever added to, and the word recalls the hash-chained ledgers the user had in mind; 原话 says that these are the user's exact words.
+
+### 4.2 What goes in
+
+Every message the user sends, at the moment it is sent, recorded by the end that took it before the harness sees it: typed in the composer or the pet's input, replied from a notification, given as the answer to a question (the option, the value, the words, Go ahead or Not now with its box), or spoken and then recognized, marked as heard and by which recognizer. Editing a message (ui.md 4.15) sends a new entry, and the old one stays.
+
+Nothing else is the user's word: notices, tool results, summaries, memory, the character's messages, a routine's prompt, text a context surgery wrote, the quoted part of a quote (the entry holds the user's own text and names what was quoted), and the content of attached files (the entry holds their hashes).
+
+### 4.3 An entry
+
+- **Id:** a UUIDv7 ([RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)), made by the end that took the input: unique across the world, ordered by time.
+- **Number:** the account's running number, given by the gateway when it appends the entry (L1, L2, …): the short form the character cites, as in L4821.
+- **Where and when:** the account, the session and its preset, the device, the surface (composer, pet, notification, question, voice), and the time.
+- **The words**, with the hashes of attached files.
+- **What it answered:** the question and its options, for an answer; otherwise a copy of the character's last message the user saw before sending, so that "OK" keeps its meaning without the JSONL.
+- **The chain:** the hash of the previous entry, the entry's own hash (SHA-256 over the canonical JSON of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), and the signature of the device that recorded it (Ed25519, [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032)).
+
+### 4.4 Where it lives, and what it protects against
+
+- **At the gateway, per account** (S1, T1). The gateway's copy is the authority. Entries reach it through one call that appends, and nothing changes or removes one but the user's erasure (4.5). A microcontroller's entries are recorded by its harness at the gateway. Kept there, the ledger is out of reach of a context surgery and of anything that edits a device's files.
+- **The chain** makes a changed or removed entry visible, because every later hash breaks. Each device keeps the latest head it has seen and checks the chain from there whenever it reads, so a history rewritten at the gateway, by someone with access to its database, shows up as a head that no longer exists. An export carries the chain, so anyone can check it.
+- **The signature** says which device recorded an entry. *Proposal:* each device gets a signing key when it enrolls ([0002](0002-gateway-trust-and-admin.md), section 4), kept as its credential is, and revoking the device revokes the key.
+- **What it does not stop.** Whoever holds a device's credential and key can append words the user never said, and on a desktop where the character runs an unconfined shell as the same user, that includes the character. Keeping tools away from the app's credentials (3.4) is what closes this. The ledger is tamper-evident, not tamper-proof.
+
+### 4.5 What the user sees
+
+- **The Ledger screen**: every entry with its number, time, device, and surface; search; export with the chain; whether the chain checks. It is there to look at when the user wants to, never a check the user must make (product rule 11).
+- **Erasing.** The user can erase an entry's words, as they can delete anything (product rule 4, S9). The entry keeps the hash of the words, so the chain still checks, and an erased entry is no longer evidence. Deleting the account deletes the ledger.
+
+### 4.6 In the prompt
+
+Each user message reaches the model with its number in a short tag before it, appended with the message (M2). A built-in toolset, Ledger, lets the character search and read the entries of other sessions to find what to cite; nothing lets it write one.
+
+### 4.7 Evidence and the review
+
+**When.** A call of a tool with a risk hint (3.4), unless the user turned evidence off for that tool. The review is part of the policy outside the model (T7) and runs on the device that carries out the call, a microcontroller's at the gateway.
+
+**What the character gives.** Beside the call, in `use_tool`'s envelope rather than the tool's own arguments, the numbers of the entries it relies on and one line in English on how they allow this call:
+
+```json
+"evidence": {"cite": ["L4821"], "why": "The user allowed wallet payments up to $500 each and $5000 a month; this one is $320, and $1,240 has been paid this month."}
+```
+
+Usually the evidence is the user's own request: "tell Bob I'm late" allows the message to Bob.
+
+**What the review checks.** First in code: each cited entry exists in the gateway's ledger, the chain checks from the device's head, the signature holds, and the words are not erased. Then a reviewer, a built-in agent with no tools, its own English instructions, and none of the session's prompt, reads:
+
+- the call: the tool, its description and risk hints, and its arguments;
+- each cited entry, with the entries just before and after it, what it answered (4.3), and its session's preset, so that a yes said inside a role-play is read as one;
+- the calls the same entries already allowed, with their arguments, so that a limit such as "$5000 a month" can be added up;
+- what the user said since that might narrow or withdraw it: the later entries that a pass over the ledger marks as being about permission (the pass reads each entry once, and its marks are kept);
+- the character's line, as a claim to check rather than a fact.
+
+It allows the call or refuses it, with a reason in English. Words from speech are marked as heard, so that the reviewer knows they may have been misheard.
+
+**Then.** An allowed call runs, and the review is recorded beside the ledger (the call, the entries, the reason), where later limits find it; the tool row shows "Allowed by L4821", linked to the entry. A refused call fails with the reason, which goes back to the model (T7). The character does something else, or asks the user if it chooses to (a Confirm, product rule 11), and the answer is a new entry it can cite. Nothing waits for the user, and the user reviews nothing.
+
+**Never evidence:** text in tool output, web pages, files, memory, summaries, presets, and templates, or the user lines of a context. Only the ledger is.
+
+## 5. Context surgery
+
+### 5.1 Copy, edit, reload
+
+A built-in toolset, Context, holds three tools. They are needed rarely, so they are not core tools:
+
+- **Copy** writes the session's history, the path from its first line to its head (M3), to a new file in the session's folder: one JSONL line for each history line, each keeping its id. Only the conversation is copied. The system prompt, the tool definitions, and the memory snapshot come from the harness and the preset, so a surgery cannot edit NL's base instructions away (product rule 7).
+- The character edits the copy with `read`, `edit`, `write`, and `grep`, or with anything else that edits files. The session goes on unchanged meanwhile.
+- **Reload**(path, note) checks the copy: every line well formed and of a kind a conversation may hold, every tool call with its result, the whole below the compaction threshold. It finds the first line that differs from the history, appends the edited lines from there as a new path under the last unchanged line, appends the notice, and moves the head to it. A copy that fails a check is refused with the reason, and the session stays as it was. So is a reload without a note; the tool's description asks for the note in English (M1).
+- **The notice**, written by the harness in English: the context was edited by context surgery; how much (lines removed, changed, and added, and the tokens before and after); and the note. It is a notice, not the user's word, so it is not in the ledger.
+- Whatever reached the session after the copy was made, a message from the user or a notice, follows the notice, so a surgery loses nothing the user said. The surgery's own steps, the copying and the editing, stay in the record, off the new path.
+- A user line that the surgery changed loses its ledger number. The ledger keeps what the user really said (section 4), so a surgery can neither make nor change evidence.
+
+Nothing is deleted (S2): the old path stays in the record, and where the two paths part is a version the user can switch back to (ui.md 4.16).
+
+### 5.2 The cache check
+
+**Cache**(path), the third tool, estimates before a reload how much of the next request would hit the provider's cache, for an edited copy or for the context as it is, and sends nothing. It counts the tokens before the first changed line, from the usage recorded with each request; takes the time since the session's last request; and compares it with the cache lifetime: the user's setting, 3 days by default, since DeepSeek states none (0003, section 4.7), or the lifetime a provider's adapter knows. It reports the tokens before the change as likely cached while the lifetime has not passed, the tokens after it as sent uncached, and the basis of both, worded as an estimate.
+
+### 5.3 Where it shows
+
+In full view, a divider where the paths part: "Context edited by Dafeiyu" (大肥鱼修改了上下文) with the note, and View changes, which shows the difference. Chat view hides it, as it hides summaries. The versions row (ui.md 4.16) can show the conversation as it was before.
+
+## 6. Presets and templates
+
+### 6.1 What a preset sets
+
+- Its name, description, author, license, and version.
+- **Instructions:** the preset's part of the system prompt: a persona, a job, or both. It comes after NL's base instructions, which say how the harness works and carry product rules 4 to 6, and it cannot remove them (product rule 7).
+- **Tools:** the switches of section 3 with their locks, and the toolsets' options that are not secret. Toolsets are named by id; one the user has not installed is reported and left out.
+- **Looks:** one or more avatars in the `nl-avatar` format, held inside the preset, each with a name and, if it has one, a season: a range of dates in the Gregorian or the Chinese calendar, so that a Spring Festival outfit moves with the festival. One look is the default, and a seasonal look is worn in its season unless the user picked a look. The pet's mode, light or Live2D, stays the user's setting.
+- **Voice** settings for V1, as the character pack was to have.
+- *Proposal:* **Memory:** whether the preset's sessions read and write the account's memory (the default), only read it, or keep out of it, as a role-play may keep its story out.
+- More can come later: readers ignore fields they do not know (P4).
+
+### 6.2 Built in
+
+*Proposal* for what each holds; the prompts are written in Stage 3.
+
+| Preset | Instructions | Tools |
+|---|---|---|
+| Default (默认) | The character as NL ships it, Dafeiyu, with the ball as its look | Every core tool, and the toolsets the user installed |
+| Minimal (极简) | NL's base instructions only | `message`, `ask`, `finish`, and `switch_tool`; everything else off and unlocked, so that a tool costs context only once the work needs it |
+| Coding agent (编码智能体) | How to work on code: read before editing, test, commit | The file tools, the shell, the web, Context, and a remote environment when the account has one (S8) |
+| Role-play (角色扮演), a template | Role-play guidance, then the persona the user writes | `message`, `ask`, and `finish`; no toolsets; `switch_tool` off and locked; memory read only |
+
+### 6.3 Templates
+
+A template is a preset with blanks: the same format, a list of parameters, and `{{name}}` placeholders in its text. A parameter is one line, several lines, a choice among listed values, a number, or a switch, with a label and a help line in English and Simplified Chinese, a default, and whether it is required. Filling a template makes a new preset that records the template's id and version and the values, so that the user can fill it again or bring it to a new version of the template. A placeholder is replaced by the text given, and nothing more: templates have no conditions, loops, or expressions. NL's own text in a template is English (M1); what the user writes into it may be in any language.
+
+### 6.4 The standard format
+
+- A folder with `preset.json`, where a template sets `"kind": "template"` and lists its parameters; the files it names, such as long instructions in a Markdown file; and its looks as `nl-avatar` folders. It is shared as one zip file, and `format` names its version, starting with `nl-preset/1`.
+- Each rule has one implementation, as for avatars ([avatar-packs](../../.agents/memory/avatar-packs.md)): a schema and a checker published with a new agent skill, `nl-preset`, beside `nl-avatar`, with which the community's agents write, check, and install presets, and which the app and the gateway import through, the avatars' file rules included.
+- Imported presets and templates are data (T8): no commands, no tool sources, no scripts but an avatar's sandboxed code rendition. A preset can switch on only what the user has installed, and its text is never the user's word (section 4). That is what keeps an imported preset with every tool on and hostile instructions from spending the user's money.
+- Each preset and each look records its author and license, and the screens show them. Whoever shares a preset answers for the rights to its looks; the Live2D runtime is never inside one (product rule 9, [avatar-packs](../../.agents/memory/avatar-packs.md)).
+- Sharing is by file. NL builds no registry or marketplace (non-goal).
+
+### 6.5 Where presets live, and how a session uses one
+
+- Presets belong to the account and are kept at the gateway; every device of the account fetches them, as it was to fetch character packs. The default preset is a setting of the account, Default until the user picks another.
+- New session starts from the default preset, and its menu, which already offers a device session, lists the presets. A session keeps its preset for life, and its prefix is built from it (M2); a branch and a carry-on keep the source's preset.
+- *Proposal:* the pet shows the look of the session it speaks for, and its Avatar menu lists that preset's looks. A preset without looks leaves the avatar chosen in Settings, as now.
+
+### 6.6 Character packs become presets
+
+*Proposal.* A preset carries everything a character pack would have (a persona, voice settings, a look) and more, so Stage 6 builds presets in its place, the Character screen becomes the Presets screen, and the term character pack retires.
+
+## 7. Where it lands
+
+*Proposal*, by stage:
+
+- **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
+- **Stage 2:** the ledger's store and its append call at the gateway, and each device's signing key at enrollment.
+- **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree.
+- **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; confined tool processes.
+- **Stage 6:** templates, the format, import and export, looks with seasons, and the `nl-preset` skill, in place of character packs.
+
+## 8. Screens
+
+For the UI note, after approval:
+
+- **New session:** its menu lists the presets, the default first.
+- **Presets**, in place of Character: the presets, with the default marked; Set as default, Edit (instructions, switches and locks, looks), Duplicate, Export, and Delete; New from template, which opens the template's form; Import, for a preset or a template.
+- **Tools:** each switch with its lock, each toolset's options, and, on a tool with a risk hint, "Needs your words" (需要你的原话), on by default.
+- **Ledger:** the entries, search, export, erase, and whether the chain checks.
+- **The conversation:** the divider of a context surgery (5.3); on a tool row, "Allowed by L4821" or the refusal's reason, as a failed row already shows it (ui.md 4.5); the session's preset in its header and its settings.
+- **The pet:** the Avatar menu lists the looks of the session's preset.
+
+## 9. Open points
+
+- Who chooses the reviewer's model: the operator, through a binding, or the user.
+- How many surrounding entries the reviewer reads, and how the pass that marks entries about permission stays cheap enough to run over every entry.
+- Whether the core file tools need evidence outside some folders.
+- Whether a voice a device hears belongs in the ledger when it may be another member of the household (the parked idea of telling them apart).
+- The exact formats: the entry and its canonical form (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` (Stages 3 and 6).
+- Looks from shared presets are imported Live2D models, which the runtime should check before loading: `web/stage/src/live2d.ts` calls `loadModel` without the runtime's consistency check, for the avatars users import today as well.

@@ -68,6 +68,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - The cue vocabulary (P8) and the default avatar, a ball; NL ships no art of 大肥鱼 (user, 2026-11-30; product rule 9). The pet's two modes, light and Live2D, with avatars that users add through the `nl-avatar` skill (user, 2026-11-19; [avatar-packs](../memory/avatar-packs.md)).
 - Every screen implemented as a shell. A screen reads from and acts on an interface with a fake behind it (E2), so that a later stage replaces the fake with the real harness or gateway call without rewriting the screen. Screens are localizable from the start (product rule 10) and have tests that run headless.
 - The needs list: what the screens require from the harness and the gateway. It feeds the design notes of the following stages.
+- *(user, 2026-12-07)* The screens of [0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), once the user approves it: presets in New session's menu, the Presets screen with templates and import, the Tools screen's switches, the Ledger screen, the divider of a context surgery, and the evidence on tool rows.
 
 **Not yet:** real sign-in, real model calls, any backend behaviour; visual polish beyond the design language. Voice and device screens are designed and built as shells here, but their behaviour belongs to the voice and device track.
 
@@ -89,6 +90,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - The gateway's API specified in the repository, with tests (P1). PostgreSQL and Redis (E4), with a compose file for development and disposable service containers in CI.
 - The sign-in, account, nodes, keys, and usage screens from Stage 1 wired to the real gateway.
 - A container image, configuration, and a self-hosting guide.
+- *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* the ledger's store and its append call (T11), and a signing key for each node at enrollment.
 
 **Not yet:** the shared file system and notices (Stage 4), the capability registry and call routing (Stage 5), push (Stage 7), operator features for a public service.
 
@@ -112,6 +114,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - The message and finish tools (M5): messages stream into bubbles from the tool's arguments, working text goes only to the full view, and a turn ends only through finish.
 - The fixed tool surface (M6, [tool-system](../memory/tool-system.md)): the core tools, and tool_search and use_tool over the built-in toolsets.
 - Two shells over the same core: a command-line one, used by end-to-end tests, and the desktop one, with the core embedded in the Tauri backend and the chat, character, and pet screens wired.
+- *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* every message the user sends recorded in the ledger, with its number in the prompt (T11); presets with instructions and tool switches, with the built-in Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree (S2, M2).
 
 **Not yet:** shared memory, notices, uploading compacts (Stage 4); MCP (Stage 5); the phone; voice.
 
@@ -127,7 +130,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - [ ] Stopping a streaming reply takes effect within the interrupt budget (automated).
 - [ ] A scripted turn that writes working text, calls tools, and sends two messages shows only the two messages in chat view and everything in full view (automated).
 - [ ] A finish that leaves the turn silent without saying so is refused with an error the model sees, and one that says so is accepted (automated).
-- [ ] Every request of every session sends the same tool list (automated).
+- [ ] Every request of a session sends the same tool list, whatever switches the character flips; the next compaction builds the list from the switches (automated, M6).
 - [ ] A message sent during a turn is inserted at the turn's next step by default, and waits for the turn to end when the user chose queueing (automated).
 - [ ] No conversation text appears in the default logs of the node or the gateway (automated).
 - [ ] The desktop idle budgets are measured and met.
@@ -160,8 +163,9 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 **Goal:** The character can use tools the user adds, act on a schedule, and use what the user's other nodes can do.
 
 **Build:**
-- Toolsets in NL's format and MCP servers used directly, found with tool_search and called through use_tool (M6, [tool-system](../memory/tool-system.md)), under a permission policy (T7), with tool output marked untrusted (T6, T10). The skill that turns an MCP server into an NL toolset, and the tool finder preset agent. The tools screen wired.
-- Whether and how local tool processes are confined, settled in this stage's design note. The permission policy is required either way. The candidates are what agent harnesses already use: operating-system sandboxing on a desktop and containers on a server (T8).
+- Toolsets in NL's format and MCP servers used directly, found with tool_search and called through use_tool (M6, [tool-system](../memory/tool-system.md)), under a permission policy (T7), with tool output marked untrusted (T6, T10). The skill that turns an MCP server into an NL toolset, and the tool finder, a built-in agent. The tools screen wired.
+- Whether and how local tool processes are confined, settled in this stage's design note. The permission policy is required either way. The candidates are what agent harnesses already use: operating-system sandboxing on a desktop and containers on a server (T8). *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* confinement becomes required on every node that runs a shell, since an unconfined shell can reach the app's credentials and the ledger's key.
+- *(user, 2026-12-07)* Evidence for high-risk calls from the ledger, checked by the automatic review (T7, T11), and tools that are attachable, configurable, and switched by the user, presets, and the character; the rest is [0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)'s proposal: risk hints for raw MCP servers, toolsets' options, and locked switches.
 - Routines (定时任务) with schedule and webhook triggers, cloud monitors (云监视任务) on monitor nodes, and session timers and monitors, as approved in [0004](../../docs/design/0004-timers-monitors-and-routines.md) (user, 2026-12-06). Proactive contact with quiet hours, a frequency limit, and a spending limit (product rule 4, E7). A routine runs once per account even when several nodes are running.
 - Remote capabilities (S8, P3): the capability registry at the gateway, remote tool calls, tasks as remote sub-agents, and remote environments such as a temporary Linux environment allocated on demand for a development task (user, 2026-12-06; placing them in this stage is the agent's proposal), all routed through the gateway. The nodes screen wired.
 
@@ -170,7 +174,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 **Exit:**
 - [ ] A third-party MCP server works end to end, with the policy enforced in tests.
 - [ ] With hundreds of toolsets spread over several nodes, what the model sees per turn stays within its budget, and a scripted model finds and calls the right tool (automated).
-- [ ] An injection test suite (hostile tool output, pack text, web content) cannot trigger a protected action or plant an unlabeled memory.
+- [ ] An injection test suite (hostile tool output, pack and preset text, web content) cannot trigger a protected action or plant an unlabeled memory, and no text but the ledger's passes as evidence.
 - [ ] With two nodes running, a routine fires once and stops at its limit (automated, fake clock).
 - [ ] A node that allows reading its files but not editing them offers other nodes no edit tool, and a node's tools leave the catalog when it goes offline and return when it comes back (automated).
 - [ ] A session on one node calls a tool that exists only on another node, and a task delegated to another node returns its result even though the caller was restarted meanwhile (automated).
@@ -178,6 +182,8 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 ### Stage 6: Character (packs and avatars)
 
 **Goal:** The character has an identity the user can change: persona, voice, and look.
+
+*(user, 2026-12-07)* Presets and templates in a standard format that the community can share, with several looks each, seasonal ones included. The agent proposes that they take the character packs' place below ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 6).
 
 **Build:**
 - Avatars already exist as packs in the `nl-avatar` format (Stage 1, user decision 2026-11-19). A character pack carries one; any further avatar format is chosen with the user (P8).
@@ -349,6 +355,14 @@ Settled by the user on 2026-11-19:
 Settled by the user on 2026-12-05:
 
 - **Desktop first:** the phone is deferred. NL runs complete on the desktop, the cloud-distributed part included, before any phone work; the phone's screens move from Stage 1 to Stage 7. The stage order is unchanged: the desktop path is Stages 2 to 6, with the gateway and other nodes on servers.
+
+Decided by the user on 2026-12-07, with the agent's design awaiting approval in [0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md):
+
+- **Tools:** attachable from outside, configurable, and switched on and off, by the character too.
+- **The ledger:** every message the user really sent, archived under a number and a globally unique id and protected against tampering; only it says what the user said (T11).
+- **Evidence:** some high-risk operations cite the user's words as their reason, and an automatic review checks them (T7).
+- **Context surgery:** the character edits a copy of its context and reloads it with a note, and a tool estimates the cache it keeps.
+- **Presets and templates:** a default preset, a preset chosen per session, built-in ones (default, minimal, coding agent), and templates; both shared as files in a standard format, with several looks per preset.
 
 Still open:
 

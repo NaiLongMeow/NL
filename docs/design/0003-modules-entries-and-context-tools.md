@@ -155,7 +155,7 @@ The numbers are starting points; Stage 3 measures them against the real provider
 
 ## 5. The tools, all together
 
-Every session of the main agent has the same core tools on every node and provider (M6). Working names; the Stage 3 design note fixes names and schemas.
+Every session of the main agent has the same core tools on every node and provider (M6). Working names; the Stage 3 design note fixes names and schemas. *(user, 2026-12-07)* Every tool now has a switch, set by the session's preset and flipped by the character with `switch_tool`, so the core tools a session has depend on its preset ([0005](0005-tools-ledger-context-surgery-presets.md), proposed).
 
 | Tool | What it does | Decided |
 |---|---|---|
@@ -172,7 +172,7 @@ Every session of the main agent has the same core tools on every node and provid
 
 Open: whether dispatching tasks to other sessions (UI 4.12) is a core tool or a toolset (UI open question 11).
 
-Behind `tool_search` and `use_tool`, in the catalog: the node's built-in toolsets (for example shell, device, audio); other nodes' toolsets while they are online, a microcontroller's affordances among them; installed NL toolsets; MCP servers. The tool finder, a preset agent, has catalog tools of its own (list categories, toolsets, and tools; search; read definitions) and returns recommendations through `finish`. Forks and tasks, which cannot call `message`, return their result through `finish` (*proposal*, [tool-system](../../.agents/memory/tool-system.md)). Memory needs no tools of its own: memory is files.
+Behind `tool_search` and `use_tool`, in the catalog: the node's built-in toolsets (for example shell, device, audio); other nodes' toolsets while they are online, a microcontroller's affordances among them; installed NL toolsets; MCP servers. The tool finder, a built-in agent, has catalog tools of its own (list categories, toolsets, and tools; search; read definitions) and returns recommendations through `finish`. Forks and tasks, which cannot call `message`, return their result through `finish` (*proposal*, [tool-system](../../.agents/memory/tool-system.md)). Memory needs no tools of its own: memory is files.
 
 ## 6. What changes in the plan
 

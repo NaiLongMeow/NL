@@ -5,7 +5,7 @@ metadata:
   type: project
   scope: The harness on every node and the gateway services behind it
   status: active
-  last_verified: 2026-12-06
+  last_verified: 2026-12-07
 ---
 
 Execution is distributed and memory is central. Every node runs the agent loop and its own sessions; a microcontroller keeps its harness at the gateway (below). One shared file system per account, reached through the gateway, holds the memory and the compacts. A conversation is carried from one node to another by memory and a compact, never by copying the transcript. The binding rules are S1 to S9 and M1 to M4 in [[architecture-invariants]]; this entry explains how the parts work together and what was rejected.
@@ -19,6 +19,8 @@ Execution is distributed and memory is central. Every node runs the agent loop a
 | Memory | Files in the account's shared file system | Urgent: pushed at once and injected. Normal: organized at a pause, then a digest at the next turn |
 | Compacts | A read-only folder in the shared file system | Uploaded when a session closes; made by the gateway if the node vanished |
 | The last request of each session | The gateway | Kept automatically as requests pass through the model proxy |
+| The ledger: every message the user really sent, numbered and hash-chained (user, 2026-12-07; T11) | The gateway, per account (the agent's proposal) | Appended by the end that took the input when the user sends; read by the automatic review of high-risk calls ([docs/design/0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)) |
+| Presets and templates (user, 2026-12-07) | The gateway, per account (the agent's proposal) | Fetched by every node; a session keeps the preset it started from ([docs/design/0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)) |
 | Node capabilities | On each node, listed at the gateway | Called remotely as a tool call or as a task |
 | Routines: their schedules, webhook intake, and firing | The gateway (user, 2026-12-06) | Outside events reach it only as webhooks; the gateway itself never watches a source ([docs/design/0004](../../docs/design/0004-timers-monitors-and-routines.md)) |
 | Cloud monitors (云监视任务): any program, usually written by the agent and used like Claude Code's `Monitor`, that watches something for routines | Monitor nodes (云监视节点), in a sandbox per monitor: shared ones the operator runs, and the account's own nodes (user, 2026-12-06) | They report to the gateway by webhook, and are metered by what they actually use (processor time, memory held, traffic, starts, events), so that an operator can price them and a monitor's frequency follows its need |
@@ -65,6 +67,7 @@ The user's design of 2026-11-19, given with the menus on each control ([docs/des
 - **Append-only.** The JSONL is only ever appended to, as other harnesses' records are; rewinding adds lines and deletes none.
 - **Edit** a user message: rewind to the checkpoint before it and send the new text.
 - **Branch** a session, and **carry on** (话题续聊): a new session from this one's conversation, or from a summary of it, which carries the topic on with a short context.
+- *(user, 2026-12-07)* **Context surgery**: the character edits a copy of its context and reloads it with a tool, which appends a notice carrying the character's note. The agent's design, awaiting approval, appends the edited conversation as a new path under the last unchanged line, so nothing is deleted and the old path stays a version ([docs/design/0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 5).
 
 The agent's design, approved by the user with the desktop prototype on 2026-12-06; the Stage 3 design note fills in the details:
 
