@@ -207,7 +207,7 @@ The archive lists the summaries (the compacts folder, S3), newest first, with th
 - **A device without a screen** (V2): the character says the question aloud. Options are read with their numbers, and the user answers by voice: an option's name or number, yes or no, a number on the scale, a time. Several is asked one question at a time. On a device with a button, a press may answer yes to Either or Confirm, as V2 decides.
 - The notice that names the device a shared session runs on also says how it can answer (a screen, the pet, voice only), so that the character picks a form that fits.
 
-**Choosing a form**, as the tool's description tells the model, in English (M1): ask only when the decision is the user's and memory does not already answer it; use Either or Confirm when the answer is one of two; Confirm only for an action of the character's own, and only when its judgment and the user's habits say this user would want to be asked (4.5); Text when no list of options would cover the answer; Several rather than a string of small questions one after another.
+**What the tool's description says**, in English (M1) and *(user, 2026-12-07)* with no workflow in it: what each form shows the user and what it returns; that Confirm asks about an action of the character's own, and that its Go ahead is evidence for that one action (4.5); that the user may always answer in their own words or skip; and how the forms appear on the pet, in notifications, and by voice (the points above). Whether to ask, and in which form, is the character's judgment, which the description does not steer.
 
 ### 4.14 When NL is not in front
 

@@ -22,6 +22,8 @@ The harness offers the model one small, fixed set of tools and reaches every oth
 
 Nothing the model sees grows with the number of toolsets or devices that exist.
 
+*(user, 2026-12-07)* Every tool's description, usage, and results state facts and set no workflow (M1).
+
 The core tools (working names; the Stage 3 design note fixes names and schemas):
 
 - `message`: the only way to talk to the user; it streams into a bubble (M5).
@@ -32,7 +34,7 @@ The core tools (working names; the Stage 3 design note fixes names and schemas):
 - `tool_search` and `use_tool`.
 - `switch_tool`: turns a core tool, a toolset, or one tool on or off for this session *(user, 2026-12-07: the character can operate the switches; the tool and its name are the agent's proposal)*.
 - `mark` and `compact`: the context tools *(user, 2026-12-05)*. `mark` summarizes the stretch since the previous mark and appends the summary without removing anything; `compact` summarizes the whole context and starts a new prefix, and can stop the loop (then with `finish` in the same response). Both take either an `instruction` for the summarizing fork or the `summary` itself. Details and the four framings of summaries are in [docs/design/0003](../../docs/design/0003-modules-entries-and-context-tools.md), section 4.
-- *(user, 2026-12-07)* The context information tool shows the context's limit, its current length, the cache hit rate, and the like: one of them, some, or all. Nothing is appended to the context after every turn for this, as FreeHand appends a meter, since NL is not a coding agent; the character asks when it wants to know. The name `context_info`, its place among the core tools, and its fields beyond the user's are the agent's proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 5.4).
+- `context_info`: the context information tool, a core tool *(user, 2026-12-07)*. It shows the context's limit, its current length, the cache hit rate, the tokens of the marked stretches that the next rebuild drops, and the like: one of them, some, or all. Nothing is appended to the context after every turn for this, as FreeHand appends a meter, since NL is not a coding agent; the character asks when it wants to know. Its argument and what each field holds are the agent's proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 5.4).
 
 ## Toolsets
 
@@ -43,7 +45,7 @@ The core tools (working names; the Stage 3 design note fixes names and schemas):
 
 ## Finding and calling
 
-- `tool_search(query)` returns one line per matching entry, best matches first; an exact id returns the full definition, which is what a "help" tool would do. Query forms, borrowed from Claude Code's ToolSearch: keywords, and `select:<id>` to load one definition. Its description tells the main agent to hand broad exploration to the tool finder, so that the main context does not fill early.
+- `tool_search(query)` returns one line per matching entry, best matches first; an exact id returns the full definition, which is what a "help" tool would do. Query forms, borrowed from Claude Code's ToolSearch: keywords, and `select:<id>` to load one definition. Its description says that the tool finder explores the catalog in a context of its own and returns only its recommendations, a fact rather than advice *(user, 2026-12-07: no tool's prompt sets a workflow, M1)*.
 - No tool has a fixed number of results or a page size *(user, 2026-11-18)*. The only limit on any tool's output, in any agent, is the output threshold (M7): an output that would take the context past that threshold, which lies below the compaction threshold, is cut, keeping its beginning and its end *(user, 2026-12-07)*, and the context gets the path of the file that holds the whole output (see "Tool output files").
 - The catalog is live: tools appear when their node comes online or their toolset is installed, and disappear when the node goes offline or the toolset is removed. Replays stay exact because search results are recorded as tool results (E3). A call that races a node going offline fails with a clear error.
 - `use_tool(tool, args)` runs only tools whose definitions the model has seen in this session. Calling an unseen tool returns its definition, and the model calls again. Arguments are checked against the definition, and an error returns the correct definition. If the definition changed since the model saw it, the call fails and returns the new one.

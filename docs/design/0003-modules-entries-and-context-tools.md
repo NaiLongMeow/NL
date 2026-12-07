@@ -35,14 +35,14 @@ Dependencies point one way: `nl-harness` uses `nl-core`, `nl-fs`, and `nl-link`;
 **The harness protocol.** The loop reaches the harness through one interface (section 2). On a desktop or a server node the harness is in the same process; for a microcontroller it is the gateway's, which embeds `nl-harness`, and the interface is carried over `nl-link`:
 
 - Each step, the device's loop sends what is new: the user's input, and the results of the tool calls it ran. The gateway appends it to the session's JSONL, builds the request from the JSONL (M2), sends it, and streams the model's events back to the device. *(user, 2026-12-06: the JSONL is at the gateway, so the request is made there.)*
-- The loop handles `message`, `ask`, and `finish` itself (M5). It sends the other core tools (files, web, `mark`, `compact`, `tool_search`, `use_tool`) to the harness at the gateway, runs its own affordances on the device within their safe ranges (T7), and calls other nodes' tools remotely (S8).
+- The loop handles `message`, `ask`, and `finish` itself (M5). It sends the other core tools (files, web, `mark`, `compact`, `context_info`, `tool_search`, `use_tool`) to the harness at the gateway, runs its own affordances on the device within their safe ranges (T7), and calls other nodes' tools remotely (S8).
 - A microcontroller's session is then a session like any other whose record the gateway keeps, as it keeps a shared session's (S2), and the device is complete with only a gateway account (S7). The gateway's share of the small-server budget is measured with microcontrollers' sessions open.
 
 **What else the device does.** Wake word, capture and playback, speech streamed up and synthesized speech or text streamed down, cues rendered on what it has, its affordances executed within its own safe ranges (T7), signed updates (T8, P5). Recognition and synthesis go through the gateway like model requests.
 
 ## 4. The context tools
 
-The user's design of 2026-12-05. Both tools are core tools (M6), so every session of the main agent has them on every node and provider.
+The user's design of 2026-12-05. Both tools are core tools (M6), so every session of the main agent has them on every node and provider. *(user, 2026-12-07)* A third core tool, `context_info`, shows how the context stands ([0005](0005-tools-ledger-context-surgery-presets.md), section 5.4).
 
 ### 4.1 `mark`
 
@@ -169,6 +169,7 @@ Every session of the main agent has the same core tools on every node and provid
 | `use_tool` | Calls a tool from the catalog whose definition the session has seen | User, 2026-11-18 |
 | `mark` | Marks a finished part of the work and summarizes it (4.1) | User, 2026-12-05 |
 | `compact` | Summarizes the whole context and starts a new prefix (4.2) | User, 2026-12-05 |
+| `context_info` | Shows how the context stands: its limit, its length, the cache hit rate, and the marked stretches' tokens, one of them, some, or all ([0005](0005-tools-ledger-context-surgery-presets.md), 5.4) | User, 2026-12-07 |
 
 Open: whether dispatching tasks to other sessions (UI 4.12) is a core tool or a toolset (UI open question 11).
 
