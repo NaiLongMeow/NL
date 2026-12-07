@@ -90,7 +90,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 - The gateway's API specified in the repository, with tests (P1). PostgreSQL and Redis (E4), with a compose file for development and disposable service containers in CI.
 - The sign-in, account, nodes, keys, and usage screens from Stage 1 wired to the real gateway.
 - A container image, configuration, and a self-hosting guide.
-- *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* the ledger's store and its append call (T11), and a signing key for each node at enrollment.
+- *(user, 2026-12-07)* The ledger at the gateway (T11), with checks that stop anyone in the middle from replacing the user's words. *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md), section 4.4):* a signing key for each node at enrollment, the gateway's ledger key kept like the vault key, a transparency log with signed heads, receipts, and proofs, and the comparison of heads between nodes.
 
 **Not yet:** the shared file system and notices (Stage 4), the capability registry and call routing (Stage 5), push (Stage 7), operator features for a public service.
 
@@ -165,7 +165,7 @@ Each stage ends in something a person can use and CI can check. Nothing here nee
 **Build:**
 - Toolsets in NL's format and MCP servers used directly, found with tool_search and called through use_tool (M6, [tool-system](../memory/tool-system.md)), under a permission policy (T7), with tool output marked untrusted (T6, T10). The skill that turns an MCP server into an NL toolset, and the tool finder, a built-in agent. The tools screen wired.
 - Whether and how local tool processes are confined, settled in this stage's design note. The permission policy is required either way. The candidates are what agent harnesses already use: operating-system sandboxing on a desktop and containers on a server (T8). *Proposal ([0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)):* confinement becomes required on every node that runs a shell, since an unconfined shell can reach the app's credentials and the ledger's key.
-- *(user, 2026-12-07)* Evidence for high-risk calls from the ledger, checked by the automatic review (T7, T11), and tools that are attachable, configurable, and switched by the user, presets, and the character; the rest is [0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)'s proposal: risk hints for raw MCP servers, toolsets' options, and locked switches.
+- *(user, 2026-12-07)* Evidence for high-risk calls from the ledger, checked by the automatic review (T7, T11), and tools that are attachable, configurable, and switched by the user, presets, and the character; switches that a preset or the user can lock (user, 2026-12-07); the rest is [0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md)'s proposal: risk hints for raw MCP servers and toolsets' options.
 - Routines (定时任务) with schedule and webhook triggers, cloud monitors (云监视任务) on monitor nodes, and session timers and monitors, as approved in [0004](../../docs/design/0004-timers-monitors-and-routines.md) (user, 2026-12-06). Proactive contact with quiet hours, a frequency limit, and a spending limit (product rule 4, E7). A routine runs once per account even when several nodes are running.
 - Remote capabilities (S8, P3): the capability registry at the gateway, remote tool calls, tasks as remote sub-agents, and remote environments such as a temporary Linux environment allocated on demand for a development task (user, 2026-12-06; placing them in this stage is the agent's proposal), all routed through the gateway. The nodes screen wired.
 
@@ -358,8 +358,8 @@ Settled by the user on 2026-12-05:
 
 Decided by the user on 2026-12-07, with the agent's design awaiting approval in [0005](../../docs/design/0005-tools-ledger-context-surgery-presets.md):
 
-- **Tools:** attachable from outside, configurable, and switched on and off, by the character too.
-- **The ledger:** every message the user really sent, archived under a number and a globally unique id and protected against tampering; only it says what the user said (T11).
+- **Tools:** attachable from outside, configurable, and switched on and off, by the character too; a preset or the user can lock a switch.
+- **The ledger:** every message the user really sent, and every answer, archived under a number and a globally unique id and protected against tampering; only it says what the user said (T11). It is kept at the gateway, with checks that stop anyone in the middle from replacing the words.
 - **Evidence:** some high-risk operations cite the user's words as their reason, and an automatic review checks them (T7).
 - **Context surgery:** the character edits a copy of its context and reloads it with a note, and a tool estimates the cache it keeps.
 - **Presets and templates:** a default preset, a preset chosen per session, built-in ones (default, minimal, coding agent, the last with a prompt tuned for coding), each choosing whether its sessions read and write the memory, with several looks per preset; templates, questionnaires in several forms of input whose answers build a preset through complex logic, written in Jinja; both shared as files in standard formats, and no other app's formats read: agents convert them. The two non-goals the presets touch were narrowed with the user's confirmation (several characters in one account; a coding agent beyond a preset).

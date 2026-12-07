@@ -78,7 +78,7 @@ Use these words with these meanings in contracts, code, and docs. Do not coin sy
 | Built-in agent | A built-in kind of sub-agent with its own instructions, such as the tool finder. Called "preset agent" until 2026-12-07, when 预设 came to mean presets and the user renamed it | 内置 agent |
 | Preset | What a session starts from: its instructions (a persona, a job, or both), its tool switches, and its looks. The user picks a default, which New session uses (user, 2026-12-07) | 预设 |
 | Template | A questionnaire whose answers build a preset through logic, which may be complex, written in Jinja; templates and presets are shared as files in standard formats (user, 2026-12-07) | 模板 |
-| Ledger | The account's archive of every message the user really sent, numbered and hash-chained; the only record of what the user said (user, 2026-12-07; the name is the agent's) | 原话账本 |
+| Ledger | The account's archive of every message and answer the user really sent, numbered, signed on the device that took it, and kept at the gateway in a log every device checks; the only record of what the user said (user, 2026-12-07; the name is the agent's) | 原话账本 |
 | Evidence | Entries of the ledger that the character cites for a high-risk call, which the automatic review checks (T7, user 2026-12-07) | 依据 |
 | Context surgery | The character editing a copy of its context and reloading it, with a note the reload must carry (user, 2026-12-07) | 上下文手术 |
 | Remote tool call | Using a tool that lives on another node; short, answered at once | 远程工具调用 |

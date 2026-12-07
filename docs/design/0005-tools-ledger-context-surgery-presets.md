@@ -15,7 +15,7 @@
 7. **Templates (模板).** A template has a fixed form with parameters, which the user fills in to make a new preset. Templates can be imported, in a standard format that makes them easy for the community to write and share. A role-play template, for example, opens with basic role-play guidance, has very few tools and no toolsets (a role-play may turn every tool and toolset off), and asks for a persona of several lines, such as a catgirl named 曼波哈基米 who ends her sentences with 喵, loves kaomoji, and, being bad at programming, says C-- for C++, Jvav for Java, and 猫娘体 for 智能体.
 8. **Sharing.** Templates and whole presets can both be imported and shared, both in standard formats. A preset can set the pet's model, Live2D and others, with several to choose from: a catgirl in different outfits, a Christmas special, a Spring Festival special. Many more features can go into the preset format.
 
-Later the same day the user answered the questions of section 2 and corrected the templates *(user, 2026-12-07)*:
+Later the same day the user answered the questions of section 2, corrected the templates, and settled two proposals *(user, 2026-12-07)*:
 
 9. Each preset chooses whether its sessions read and write the memory.
 10. The coding agent is the same design: a preset with its own tools and a prompt tuned for coding.
@@ -24,6 +24,8 @@ Later the same day the user answered the questions of section 2 and corrected th
 13. A template is not a preset with blanks: it builds a preset through complex logic from what the user answers, as in a questionnaire, with several forms of input, and it needs careful thought (6.3).
 14. A template's logic is written in Jinja (6.3.2).
 15. NL reads no other app's formats and keeps no compatibility with them: an agent converts other formats into NL's own, because "有agent存在就是最大的兼容", the agents themselves are the widest compatibility (6.4).
+16. A switch can be locked (3.2).
+17. The ledger is kept at the gateway, with a verification mechanism secure enough that no one in the middle can replace the user's messages (4.4).
 
 ## 2. What the decisions change
 
@@ -42,7 +44,7 @@ Later the same day the user answered the questions of section 2 and corrected th
 | New rule T11 | Only the ledger says what the user said (section 4). |
 | Vocabulary | New terms: preset, template, ledger, evidence, context surgery. *(user)* "Preset agent" becomes "built-in agent" (内置 agent), since 预设 now names presets. *Proposal:* the preset takes the character pack's place (6.6). |
 
-Reserved decisions this note asks the user to settle, beside the two non-goals (reserved decision 9), which the user settled by confirming the readings: the ledger and presets as new state at the gateway (2); the prompt changes (4); a signing key for each device (1); the formats of the ledger and of presets (3).
+Reserved decisions this note asks the user to settle, beside the two non-goals (reserved decision 9), which the user settled by confirming the readings, and the ledger's place at the gateway, which the user chose: presets as new state at the gateway (2); the prompt changes (4); the ledger's keys and checks (1, section 4.4); the formats of the ledger and of presets (3).
 
 ## 3. Tools
 
@@ -60,7 +62,7 @@ Every core tool but `message` and `finish`, every toolset, and every tool of a t
 
 A new core tool, itself switchable: `switch_tool(id, on)` turns a core tool, a toolset, or one tool of a toolset on or off for this session only. It changes neither the preset nor the settings. `tool_search` lists switched-off tools, marked off, so that the character knows what it could turn on.
 
-*Proposal:* a preset, or the user in the Tools screen, can lock a switch, and the character cannot change a locked one; the tool says so. Without locks, "bash off" in a preset would only be a starting point the character could undo; with them, a preset can mean it. Unlocked switches are the character's to flip as the work needs.
+*(user, 2026-12-07)* A switch can be locked, by a preset or by the user in the Tools screen, and the character cannot change a locked one; the tool says so. Without locks, "bash off" in a preset would only be a starting point the character could undo; with them, a preset can mean it. Unlocked switches are the character's to flip as the work needs.
 
 ### 3.3 Switching keeps the cache
 
@@ -98,19 +100,39 @@ Nothing else is the user's word: notices, tool results, summaries, memory, the c
 - **Where and when:** the account, the session and its preset, the device, the surface (composer, pet, notification, question, voice), and the time.
 - **The words**, with the hashes of attached files.
 - **What it answered:** the question and its options, for an answer; otherwise a copy of the character's last message the user saw before sending, so that "OK" keeps its meaning without the JSONL.
-- **The chain:** the hash of the previous entry, the entry's own hash (SHA-256 over the canonical JSON of [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785)), and the signature of the device that recorded it (Ed25519, [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032)).
+- **The proof:** the signature of the device that recorded it, and its place in the account's log (4.4).
 
-### 4.4 Where it lives, and what it protects against
+### 4.4 Where it lives, and how the words stay the user's
 
-- **At the gateway, per account** (S1, T1). The gateway's copy is the authority. Entries reach it through one call that appends, and nothing changes or removes one but the user's erasure (4.5). A microcontroller's entries are recorded by its harness at the gateway. Kept there, the ledger is out of reach of a context surgery and of anything that edits a device's files.
-- **The chain** makes a changed or removed entry visible, because every later hash breaks. Each device keeps the latest head it has seen and checks the chain from there whenever it reads, so a history rewritten at the gateway, by someone with access to its database, shows up as a head that no longer exists. An export carries the chain, so anyone can check it.
-- **The signature** says which device recorded an entry. *Proposal:* each device gets a signing key when it enrolls ([0002](0002-gateway-trust-and-admin.md), section 4), kept as its credential is, and revoking the device revokes the key.
-- **What it does not stop.** Whoever holds a device's credential and key can append words the user never said, and on a desktop where the character runs an unconfined shell as the same user, that includes the character. Keeping tools away from the app's credentials (3.4) is what closes this. The ledger is tamper-evident, not tamper-proof.
+*(user, 2026-12-07)* The ledger is kept at the gateway, with a verification mechanism secure enough that no one in the middle can replace the user's words. The mechanism is the agent's design, built from established parts (T4): signatures made where the words are typed, and a transparency log of the kind Certificate Transparency keeps ([RFC 9162](https://www.rfc-editor.org/rfc/rfc9162)).
+
+**Who could replace the words.** Anyone on the way from the end that took them to the review that reads them: an attacker on the network; a proxy or CDN that terminates TLS in front of the gateway and so sees, and could rewrite, the plain text; someone with access to the gateway's database or its backups; and, inside a device, a page or a process that submits input as if the user had typed it. TLS (T2) protects the connection but not what sits at its ends, so the words carry their own proof.
+
+**Two keys anchor everything.**
+
+- **A device key.** Each device makes a signing key pair when it enrolls ([0002](0002-gateway-trust-and-admin.md), section 4). The private key never leaves the device and is kept non-exportable in the platform's key store where there is one (a TPM, the Keychain or Secure Enclave, the Android Keystore), as Ed25519 or, where the store requires it, ECDSA P-256.
+- **The gateway's ledger key**, kept outside the database as the vault key is (0002, section 7), so that the database alone cannot sign anything. A device pins it when it first signs in: from the operator's invite link or QR code, which carry its fingerprint, or, for an address typed by hand, on first use. A new ledger key is announced in the log, signed by the old one.
+
+**Recording.**
+
+1. The app builds the entry in its own process, not in a page, and signs it with the device key, over the entry's exact bytes, as a JWS ([RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)). The signed entry holds the hashes of the words and of what they answered, so that everything that gives the words their meaning is under the signature; the words themselves are stored beside it. Only the app's own pages can submit user input: model output is shown without scripts, and code avatars run in their sandbox (T6, T8).
+2. The gateway checks the signature against the device's key in the log, appends the entry, and returns a receipt signed with its ledger key: the entry's number, its hash, and the new signed head of the log.
+3. The device checks the receipt: the signature against the pinned key, the hash against the entry it signed, and a consistency proof that the new head extends the last head it saw. It keeps the receipt. A receipt that fails means the words were changed or lost on the way: the device tells the user and sends the entry again, and the entry counts as recorded only once a good receipt comes back. The message itself reaches the conversation either way; only its use as evidence waits.
+
+**Keys in the log.** Each device's public key is an entry of the same log, added when the device enrolls and closed when it is revoked. A key cannot be swapped without changing the log, and every device sees the enrollment the log records, as it already sees the announcement (T2).
+
+**Reading.** The review (4.7) trusts nothing about the way an entry reached it. For each cited entry it checks an inclusion proof against a signed head consistent with the latest head it has seen, the entry of the device key in the log, and the entry's signature with that key, and that the words hash to what was signed. An entry that fails is not evidence, and the user is told, as of any security fault.
+
+**Devices compare what they see.** A gateway, or anyone in the middle, could show one device a log different from the one the others see. So each device signs the latest head it has seen and posts it, and checks the heads the other devices posted against its own with consistency proofs. A device warns when it cannot reconcile them, or when it hears nothing from the account's other devices for a long time. An account with only one device has no one to compare with, and its export, kept elsewhere, stands in.
+
+**Speech.** A microcontroller's words are recognized at the gateway, so the device signs the hash of each utterance's audio, and the entry holds that signature beside the recognized text: the audio provably came from the device unchanged, and the text is the recognizer's reading of it, marked as heard.
+
+**What it does not stop.** Whoever can make a device sign, by running code on it as the user, can record words the user never said. Non-exportable keys keep the key from being copied off the device, and confining the character's shell (3.4) keeps the character from using it. A device's signature says which device took the words, not which person typed them.
 
 ### 4.5 What the user sees
 
-- **The Ledger screen**: every entry with its number, time, device, and surface; search; export with the chain; whether the chain checks. It is there to look at when the user wants to, never a check the user must make (product rule 11).
-- **Erasing.** The user can erase an entry's words, as they can delete anything (product rule 4, S9). The entry keeps the hash of the words, so the chain still checks, and an erased entry is no longer evidence. Deleting the account deletes the ledger.
+- **The Ledger screen**: every entry with its number, time, device, and surface; search; export with the receipts and signed heads; whether everything checks (4.4). It is there to look at when the user wants to, never a check the user must make (product rule 11).
+- **Erasing.** The user can erase an entry's words, as they can delete anything (product rule 4, S9). The signed entry holds only their hash, so its signature and the log still check, and an erased entry is no longer evidence. Deleting the account deletes the ledger.
 
 ### 4.6 In the prompt
 
@@ -128,7 +150,7 @@ Each user message reaches the model with its number in a short tag before it, ap
 
 Usually the evidence is the user's own request: "tell Bob I'm late" allows the message to Bob.
 
-**What the review checks.** First in code: each cited entry exists in the gateway's ledger, the chain checks from the device's head, the signature holds, and the words are not erased. Then a reviewer, a built-in agent with no tools, its own English instructions, and none of the session's prompt, reads:
+**What the review checks.** First in code, as 4.4 describes: each cited entry is in the log under a head this device trusts, its device key and signature hold, and its words are there and match. Then a reviewer, a built-in agent with no tools, its own English instructions, and none of the session's prompt, reads:
 
 - the call: the tool, its description and risk hints, and its arguments;
 - each cited entry, with the entries just before and after it, what it answered (4.3), and its session's preset, so that a yes said inside a role-play is read as one;
@@ -293,7 +315,7 @@ Its questionnaire asks for the character's name; what it is, as a Choice with pi
 *Proposal*, by stage:
 
 - **Stage 1 (now):** after approval, the UI note gets the screens of section 8, and the desktop prototype builds them as shells on fakes.
-- **Stage 2:** the ledger's store and its append call at the gateway, and each device's signing key at enrollment.
+- **Stage 2:** the ledger at the gateway (4.4): its log, the ledger key, signed heads, receipts, and proofs; each device's key at enrollment; the comparison of heads between devices.
 - **Stage 3:** every message recorded in the ledger from the first real one; the ledger number in the prompt; presets with instructions and switches, with Default, Minimal, and Coding agent; `switch_tool`; context surgery and the cache check over the JSONL tree.
 - **Stage 5:** evidence and the automatic review in the policy (T7); risk hints for raw MCP servers; toolsets' options and locks; confined tool processes.
 - **Stage 6:** templates, with the questionnaire and its forms, the logic in Jinja, Draft it, and Try it; the formats; import and export; looks with seasons; and the `nl-preset` skill, in place of character packs.
@@ -305,7 +327,7 @@ For the UI note, after approval:
 - **New session:** its menu lists the presets, the default first.
 - **Presets**, in place of Character: the presets, with the default marked; Set as default, Edit (instructions, switches and locks, looks), Duplicate, Export, and Delete; New from template, which opens the template's questionnaire with the preview beside it (6.3.4); Edit answers and Update on a preset made from a template; Import, for a preset or a template.
 - **Tools:** each switch with its lock, each toolset's options, and, on a tool with a risk hint, "Needs your words" (需要你的原话), on by default.
-- **Ledger:** the entries, search, export, erase, and whether the chain checks.
+- **Ledger:** the entries, search, export, erase, and whether everything checks; a warning when a receipt or a comparison of devices fails (4.4).
 - **The conversation:** the divider of a context surgery (5.3); on a tool row, "Allowed by L4821" or the refusal's reason, as a failed row already shows it (ui.md 4.5); the session's preset in its header and its settings.
 - **The pet:** the Avatar menu lists the looks of the session's preset.
 
@@ -316,5 +338,7 @@ For the UI note, after approval:
 - How many surrounding entries the reviewer reads, and how the pass that marks entries about permission stays cheap enough to run over every entry.
 - Whether the core file tools need evidence outside some folders.
 - Whether a voice a device hears belongs in the ledger when it may be another member of the household (the parked idea of telling them apart).
-- The exact formats: the entry and its canonical form (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` and `template.json` (Stages 3 and 6).
+- How long a device waits to hear from the account's other devices before it warns (4.4).
+- The library for the log, one that implements RFC 9162's tree, chosen in Stage 2 (E8).
+- The exact formats: the entry and its signature (Stage 2), the copy's lines and the notice (Stage 3), and `preset.json` and `template.json` (Stages 3 and 6).
 - Looks from shared presets are imported Live2D models, which the runtime should check before loading: `web/stage/src/live2d.ts` calls `loadModel` without the runtime's consistency check, for the avatars users import today as well.

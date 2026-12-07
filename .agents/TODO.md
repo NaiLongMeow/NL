@@ -4,7 +4,7 @@ Outstanding work. Stages, exit criteria, spikes, and budgets are in [plan/roadma
 
 ## Waiting for the user
 
-- [ ] Approve design note [0005](../docs/design/0005-tools-ledger-context-surgery-presets.md): tool switches, the ledger and evidence, context surgery and the cache check, presets, and templates as questionnaires that build presets (user decisions, 2026-12-07; the user confirmed the readings of the two non-goals the same day). The user chose Jinja for templates' logic and ruled out reading other apps' formats (agents convert them). Open for the user: the proposals the note marks. Then mark it approved, drop the "proposed" and "awaiting approval" notes from the records that cite it, and update docs/architecture.md's summaries.
+- [ ] Approve design note [0005](../docs/design/0005-tools-ledger-context-surgery-presets.md): tool switches, the ledger and evidence, context surgery and the cache check, presets, and templates as questionnaires that build presets (user decisions, 2026-12-07; the user confirmed the readings of the two non-goals the same day). The user chose Jinja for templates' logic, ruled out reading other apps' formats (agents convert them), let switches be locked, and kept the ledger at the gateway with checks against anyone in the middle (section 4.4). Open for the user: the proposals the note marks. Then mark it approved, drop the "proposed" and "awaiting approval" notes from the records that cite it, and update docs/architecture.md's summaries.
 - [ ] The Code of Conduct reporting email stays a placeholder (`[reporting address to be announced]` in CODE_OF_CONDUCT.md, `[举报邮箱待公布]` in CODE_OF_CONDUCT.zh-CN.md) for the long term (user, 2026-11-30); do not ask for it again until the user brings it up.
 
 ## Stage 1: Design
