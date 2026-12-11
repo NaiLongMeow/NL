@@ -252,7 +252,11 @@ jobs:
   desktop:
     name: Desktop app bundle (${{ matrix.os }})
     needs: [changes, web]
-    if: needs.changes.outputs.desktop == 'true'
+    # Run when desktop inputs change and `web` either passed or was skipped
+    # (for example on Rust-only changes that touch crates/ or Cargo.* without
+    # matching web paths), while still skipping if `changes` or `web` failed or
+    # the run was cancelled.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.desktop == 'true' && (needs.web.result == 'success' || needs.web.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
