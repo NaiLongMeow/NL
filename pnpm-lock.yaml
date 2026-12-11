@@ -153,6 +153,9 @@ importers:
       '@nl/avatar-skill':
         specifier: workspace:*
         version: link:../../skills/nl-avatar
+      '@nl/tokens':
+        specifier: workspace:*
+        version: link:../tokens
     devDependencies:
       jsdom:
         specifier: ^31.0.1

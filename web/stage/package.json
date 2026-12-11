@@ -8,10 +8,10 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "dev": "nl-tokens && vite",
+    "build": "nl-tokens && vite build",
+    "typecheck": "nl-tokens && tsc --noEmit",
+    "test": "nl-tokens && vitest run"
   },
   "devDependencies": {
     "jsdom": "^31.0.1",
@@ -20,6 +20,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@nl/avatar-skill": "workspace:*"
+    "@nl/avatar-skill": "workspace:*",
+    "@nl/tokens": "workspace:*"
   }
 }
